@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   boolean,
+  doublePrecision,
   check,
   index,
   integer,
@@ -51,6 +52,9 @@ export const projects = pgTable(
     city: text('city', { enum: CITIES }).notNull(),
     surfaceM2: integer('surface_m2').notNull(),
     finish: text('finish', { enum: FINISHES }).notNull(),
+    /** Site position, never shown to anyone: only distances are. */
+    siteLat: doublePrecision('site_lat'),
+    siteLng: doublePrecision('site_lng'),
     createdAt: at('created_at').notNull().defaultNow(),
   },
   (t) => [uniqueIndex('projects_code_idx').on(t.code), check('surface_positive', sql`${t.surfaceM2} > 0`)],
@@ -115,6 +119,72 @@ export const invites = pgTable(
     revokedAt: at('revoked_at'),
   },
   (t) => [uniqueIndex('invites_code_hash_idx').on(t.codeHash), index('invites_project_idx').on(t.projectId)],
+);
+
+/** A phone's signing key. The private half never leaves the phone (WebCrypto, non-extractable). */
+export const devices = pgTable(
+  'devices',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    publicKeyJwk: jsonb('public_key_jwk').$type<Record<string, unknown>>().notNull(),
+    createdAt: at('created_at').notNull().defaultNow(),
+  },
+  (t) => [index('devices_user_idx').on(t.userId)],
+);
+
+/** "Photograph the north wall with code 4821 on a sheet of paper, within 2 hours." */
+export const challenges = pgTable(
+  'challenges',
+  {
+    id: text('id').primaryKey(),
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    stepId: text('step_id')
+      .notNull()
+      .references(() => steps.id, { onDelete: 'cascade' }),
+    code: text('code').notNull(),
+    instruction: text('instruction').notNull(),
+    createdBy: text('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: at('created_at').notNull().defaultNow(),
+    expiresAt: at('expires_at').notNull(),
+    fulfilledBy: text('fulfilled_by'),
+  },
+  (t) => [index('challenges_project_idx').on(t.projectId)],
+);
+
+export const proofs = pgTable(
+  'proofs',
+  {
+    id: text('id').primaryKey(),
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    stepId: text('step_id')
+      .notNull()
+      .references(() => steps.id, { onDelete: 'cascade' }),
+    authorId: text('author_id').references(() => users.id, { onDelete: 'set null' }),
+    deviceId: text('device_id').references(() => devices.id, { onDelete: 'set null' }),
+    challengeId: text('challenge_id').references(() => challenges.id, { onDelete: 'set null' }),
+    storageKey: text('storage_key').notNull(),
+    mime: text('mime').notNull(),
+    bytes: integer('bytes').notNull(),
+    sha256: text('sha256').notNull(),
+    signature: text('signature').notNull(),
+    capturedAt: at('captured_at').notNull(),
+    receivedAt: at('received_at').notNull().defaultNow(),
+    lat: doublePrecision('lat').notNull(),
+    lng: doublePrecision('lng').notNull(),
+    accuracyM: doublePrecision('accuracy_m').notNull(),
+    note: text('note'),
+  },
+  (t) => [
+    uniqueIndex('proofs_sha256_idx').on(t.sha256),
+    index('proofs_project_step_idx').on(t.projectId, t.stepId),
+  ],
 );
 
 // ---------------------------------------------------------------------------
