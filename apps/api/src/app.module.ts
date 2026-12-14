@@ -10,6 +10,7 @@ import { AuthModule } from './auth/auth.module.js';
 import { HealthController } from './health.controller.js';
 import { ProjectsModule } from './projects/projects.module.js';
 import { ProofsModule } from './proofs/proofs.module.js';
+import { IssuesModule } from './issues/issues.module.js';
 import { UsersModule } from './users/users.module.js';
 
 export const trustedOrigins = () => (process.env.WEB_ORIGIN ? process.env.WEB_ORIGIN.split(',') : []);
@@ -44,6 +45,7 @@ export const trustedOrigins = () => (process.env.WEB_ORIGIN ? process.env.WEB_OR
     AuthModule,
     ProjectsModule,
     ProofsModule,
+    IssuesModule,
   ],
   controllers: [HealthController],
   providers: [

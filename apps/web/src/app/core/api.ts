@@ -15,7 +15,7 @@ export interface Step {
 }
 export interface Project {
   id: string; code: string; name: string; city: City; surfaceM2: number; finish: Finish; role: Role;
-  currentStepId: string | null; steps: Step[];
+  currentStepId: string | null; steps: Step[]; createdAt: string; lastProofAt: string | null; siteSet: boolean;
   members: Array<{ userId: string; displayName: string; role: Role }>;
 }
 export interface Challenge { id: string; stepId: string; code: string; instruction: string; expiresAt: string; fulfilled: string | null; }
@@ -23,6 +23,11 @@ export interface Proof {
   id: string; stepId: string; capturedAt: string; receivedAt: string; note: string | null;
   distanceM: number | null; onSite: boolean | null; accuracyM: number;
   offline: boolean; weak: boolean; delayMin: number; challengeId: string | null; signed: boolean;
+}
+export type IssueKind = 'retard' | 'malfacon' | 'autre';
+export interface Issue {
+  id: string; stepId: string; kind: IssueKind; description: string; status: 'open' | 'answered' | 'resolved';
+  createdAt: string; answer: string | null; newDate: string | null; answeredAt: string | null; resolvedAt: string | null;
 }
 export interface Estimate {
   lowFcfa: number; highFcfa: number; lowEurCents: number; highEurCents: number;
@@ -79,6 +84,15 @@ export class Api {
   setSiteFromProof(pid: string, proofId: string) {
     return this.call<void>(this.http.post<void>(`/api/projects/${pid}/proofs/${proofId}/site`, {}));
   }
+
+  issues(pid: string) { return this.call<Issue[]>(this.http.get<Issue[]>(`/api/projects/${pid}/issues`)); }
+  createIssue(pid: string, body: { stepId: string; kind: IssueKind; description: string }) {
+    return this.call<{ id: string }>(this.http.post<{ id: string }>(`/api/projects/${pid}/issues`, body));
+  }
+  answerIssue(pid: string, iid: string, body: { answer: string; newDate: string | null }) {
+    return this.call<void>(this.http.post<void>(`/api/projects/${pid}/issues/${iid}/answer`, body));
+  }
+  resolveIssue(pid: string, iid: string) { return this.call<void>(this.http.post<void>(`/api/projects/${pid}/issues/${iid}/resolve`, {})); }
 
   private async call<T>(obs: import('rxjs').Observable<T>): Promise<T> {
     try {

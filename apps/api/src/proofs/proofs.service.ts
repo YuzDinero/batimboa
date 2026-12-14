@@ -118,6 +118,9 @@ export class ProofsService {
       .onConflictDoNothing({ target: proofs.sha256 })
       .returning({ id: proofs.id });
     if (!inserted.length) {
+      // The phone retries when an answer is lost: the same signed upload gets the same answer.
+      const [existing] = await this.db.select({ id: proofs.id, authorId: proofs.authorId, signature: proofs.signature }).from(proofs).where(eq(proofs.sha256, sha256));
+      if (existing && existing.authorId === userId && existing.signature === meta.signature) return { id: existing.id };
       throw new ConflictException('Cette photo a déjà été envoyée. Prends une nouvelle photo.');
     }
     await this.storage.put(storageKey, file.buffer);

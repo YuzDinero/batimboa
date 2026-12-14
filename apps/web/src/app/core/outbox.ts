@@ -86,15 +86,13 @@ export class Outbox {
     } catch (e) {
       const err = e as ApiError;
       if (err.status === 0 || err.status >= 500 || err.status === 429) return 'offline';
-      // The server already has it: an earlier attempt arrived but its answer was lost.
-      if (err.status !== 409) {
-        if (err.status === 400 && /Appareil inconnu/.test(err.message) && !retried) {
-          await setDeviceId(userId, null);
-          return this.send(userId, item, true);
-        }
-        await idb.put('outbox', { ...item, error: err.message });
-        return 'failed';
+      // A retry after a lost answer succeeds on the server, so any other refusal is final.
+      if (err.status === 400 && /Appareil inconnu/.test(err.message) && !retried) {
+        await setDeviceId(userId, null);
+        return this.send(userId, item, true);
       }
+      await idb.put('outbox', { ...item, error: err.message });
+      return 'failed';
     }
     await idb.delete('outbox', item.id);
     this.delivered.update((n) => n + 1);

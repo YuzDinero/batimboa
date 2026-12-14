@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, asc, eq, gt, isNull, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNull, max, ne, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { invites, projectMembers, projects, proofs, steps, users, type ProjectRole } from '../database/schema.js';
+import { invites, issues, projectMembers, projects, proofs, steps, users, type ProjectRole } from '../database/schema.js';
 import { hashCode, newInviteCode, newProjectCode } from './codes.js';
 import { estimate } from './estimate.js';
 import { ProjectAccess } from './project-access.service.js';
@@ -58,9 +58,15 @@ export class ProjectsService {
       .innerJoin(users, eq(users.id, projectMembers.userId))
       .where(eq(projectMembers.projectId, projectId));
     const current = stepRows.find((s) => s.status !== 'validated');
+    const [last] = await this.db.select({ at: max(proofs.capturedAt) }).from(proofs).where(eq(proofs.projectId, projectId));
     return {
       ...project,
+      // Exact site coordinates stay on the server, like the photos' ones.
+      siteLat: undefined,
+      siteLng: undefined,
+      siteSet: project.siteLat != null,
       role,
+      lastProofAt: last?.at ?? null,
       currentStepId: current?.id ?? null,
       // A chef sees the steps and their amounts (he quotes them), but not the other members' accounts.
       members: role === 'owner' ? members : members.filter((m) => m.role === 'chef'),
@@ -109,6 +115,14 @@ export class ProjectsService {
   /** The owner validates a submitted step. Conditional update: two clicks validate once. */
   async validateStep(userId: string, projectId: string, stepId: string) {
     await this.access.require(userId, projectId, ['owner']);
+    const [defect] = await this.db
+      .select({ id: issues.id })
+      .from(issues)
+      .where(and(eq(issues.stepId, stepId), eq(issues.kind, 'malfacon'), inArray(issues.status, ['open', 'answered'])))
+      .limit(1);
+    if (defect) {
+      throw new ConflictException('Une malfaçon est signalée sur cette étape. Marque-la comme réglée avant de valider.');
+    }
     const done = await this.db
       .update(steps)
       .set({ status: 'validated', validatedAt: new Date(), validatedBy: userId })

@@ -57,6 +57,10 @@ describe('photo proofs', () => {
     const meta = metaFor(photo, stepId, deviceId, { challengeId: challenge.id });
     const ok = await chef.post(`/api/projects/${pid}/proofs`).field('meta', JSON.stringify(meta)).attach('photo', photo, 'p.jpg').expect(201);
 
+    // The phone retrying the very same signed upload (lost answer) gets the same proof back.
+    const retry = await chef.post(`/api/projects/${pid}/proofs`).field('meta', JSON.stringify(meta)).attach('photo', photo, 'p.jpg').expect(201);
+    expect(retry.body.id).toBe(ok.body.id);
+
     // Same photo again, anywhere: refused.
     const again = metaFor(photo, stepId, deviceId);
     await chef.post(`/api/projects/${pid}/proofs`).field('meta', JSON.stringify(again)).attach('photo', photo, 'p.jpg').expect(409);

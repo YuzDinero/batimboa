@@ -187,6 +187,35 @@ export const proofs = pgTable(
   ],
 );
 
+export const ISSUE_KINDS = ['retard', 'malfacon', 'autre'] as const;
+export const ISSUE_STATUSES = ['open', 'answered', 'resolved'] as const;
+export type IssueKind = (typeof ISSUE_KINDS)[number];
+
+/** A problem the owner raises on a step: the chef must answer it in writing; a defect blocks validation. */
+export const issues = pgTable(
+  'issues',
+  {
+    id: text('id').primaryKey(),
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    stepId: text('step_id')
+      .notNull()
+      .references(() => steps.id, { onDelete: 'cascade' }),
+    kind: text('kind', { enum: ISSUE_KINDS }).notNull(),
+    description: text('description').notNull(),
+    status: text('status', { enum: ISSUE_STATUSES }).notNull().default('open'),
+    createdBy: text('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: at('created_at').notNull().defaultNow(),
+    answer: text('answer'),
+    newDate: text('new_date'),
+    answeredBy: text('answered_by').references(() => users.id, { onDelete: 'set null' }),
+    answeredAt: at('answered_at'),
+    resolvedAt: at('resolved_at'),
+  },
+  (t) => [index('issues_project_idx').on(t.projectId, t.status)],
+);
+
 // ---------------------------------------------------------------------------
 // Authentication state (@nestjs/authentication). Sessions are stored by the
 // SHA-256 of the cookie value, so nothing here can be replayed.

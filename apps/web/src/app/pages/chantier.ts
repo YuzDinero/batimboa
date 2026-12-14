@@ -1,17 +1,18 @@
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { IssuesPanel } from '../ui/issues-panel';
 import { Outbox } from '../core/outbox';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Api, type Project, type Proof, type Step } from '../core/api';
+import { Api, type Issue, type Project, type Proof, type Step } from '../core/api';
 import { ProofsPanel } from '../ui/proofs-panel';
-import { CITY_LABEL, eur } from '../core/money';
+import { CITY_LABEL, eur, monthLabel, thisMonth } from '../core/money';
 import { Topbar } from '../ui/topbar';
 
-const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const SILENT_ALERT_DAYS = 10;
 
 @Component({
   selector: 'bt-chantier',
-  imports: [Topbar, RouterLink, FormsModule, ProofsPanel],
+  imports: [Topbar, RouterLink, FormsModule, ProofsPanel, IssuesPanel],
   template: `
     <bt-topbar back="/chantiers" backLabel="Mes chantiers" />
     <main class="page">
@@ -28,6 +29,16 @@ const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet'
             <span [class.d]="s.status === 'validated'" [class.c]="s.id === p.currentStepId"></span>
           }
         </div>
+
+        @if (silentDays() >= alertDays) {
+          <div class="banner warn alert" role="status">
+            <span><b>Aucune photo depuis {{ silentDays() }} jours.</b>
+              {{ p.role === 'owner' ? 'Un chantier qui ne montre rien a souvent un problème. Demande une explication écrite au chef.' : 'Le propriétaire est alerté. Envoie une photo de l’avancement, même petit.' }}</span>
+            @if (p.role === 'owner') {
+              <button class="btn" type="button" (click)="askExplanation()">Demander une explication</button>
+            }
+          </div>
+        }
 
         @if (p.role === 'owner') {
           <div class="stats">
@@ -55,7 +66,7 @@ const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet'
               @if (!last) { <span class="line" [class.done]="s.status === 'validated'" aria-hidden="true"></span> }
               <div class="body">
                 <div class="head"><b>{{ s.name }}</b><span class="amt">{{ money(s.amountCents) }}</span></div>
-                <span class="meta" [class.ok]="s.status === 'validated'" [class.warn]="s.status === 'submitted'">{{ meta(s) }}</span>
+                <span class="meta" [class.ok]="s.status === 'validated'" [class.warn]="s.status === 'submitted' || isLate(s)">{{ meta(s) }}</span>
 
                 @if (editing() === s.id) {
                   <form class="edit" (ngSubmit)="saveEdit(s)">
@@ -70,7 +81,11 @@ const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet'
                   </form>
                 } @else {
                   @if (p.role === 'owner' && s.status === 'submitted') {
-                    <button class="btn" type="button" (click)="confirming.set(s)">Vérifier et valider</button>
+                    @if (hasDefect(s.id)) {
+                      <span class="meta warn">Malfaçon signalée : valide quand elle est réglée.</span>
+                    } @else {
+                      <button class="btn" type="button" (click)="confirming.set(s)">Vérifier et valider</button>
+                    }
                   }
                   @if (p.role === 'chef' && s.id === p.currentStepId && s.status === 'todo') {
                     @if (hasProof(s.id)) {
@@ -89,6 +104,7 @@ const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet'
         </ol>
 
         <bt-proofs [project]="p" (loadedProofs)="proofs.set($event)" (changed)="reload()" />
+        <bt-issues [project]="p" (changed)="issues.set($event)" />
 
         <h2>Chef de chantier</h2>
         @if (chefs().length) {
@@ -143,6 +159,7 @@ const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet'
     .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .stats .card { display: flex; flex-direction: column; font-size: 14px; }
     .stats strong { font-size: 20px; line-height: 28px; }
+    .alert { display: flex; flex-direction: column; gap: 10px; }
     .undo { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
     .timeline { list-style: none; margin: 0; padding: 0; }
     .timeline li { position: relative; display: grid; grid-template-columns: 28px 1fr; gap: 12px; padding-bottom: 16px; }
@@ -183,6 +200,17 @@ export class ChantierPage {
   readonly justValidated = signal<Step | null>(null);
   readonly editing = signal<string | null>(null);
   readonly proofs = signal<Proof[]>([]);
+  readonly issues = signal<Issue[]>([]);
+  readonly issuesPanel = viewChild(IssuesPanel);
+  readonly alertDays = SILENT_ALERT_DAYS;
+  /** Days since the last photo (or since the project started), while a step is still open. */
+  readonly silentDays = computed(() => {
+    const p = this.project();
+    // Only while the chef has work to show: a step waiting for the owner is not the chef's delay.
+    const current = p?.steps.find((s) => s.id === p.currentStepId);
+    if (!p || current?.status !== 'todo') return 0;
+    return Math.floor((Date.now() - new Date(p.lastProofAt ?? p.createdAt).getTime()) / 86_400_000);
+  });
   readonly photoSaved = signal(!!(history.state as { photoSaved?: boolean } | null)?.photoSaved);
   editAmount = 0;
   editMonth = '';
@@ -206,7 +234,11 @@ export class ChantierPage {
     });
   }
 
-  ngOnInit() { this.reload(); }
+  ngOnInit() {
+    // Show "photo saved" once, not again on reload.
+    if (this.photoSaved()) history.replaceState({ ...history.state, photoSaved: false }, '');
+    this.reload();
+  }
 
   async reload() {
     try {
@@ -222,12 +254,21 @@ export class ChantierPage {
     }
   }
 
+  hasDefect(stepId: string) { return this.issues().some((i) => i.stepId === stepId && i.kind === 'malfacon' && i.status !== 'resolved'); }
+  isLate(s: Step) { return s.status !== 'validated' && !!s.plannedFor && s.plannedFor < thisMonth(); }
+
+  askExplanation() {
+    this.issuesPanel()?.open('retard', `Aucune photo depuis ${this.silentDays()} jours. Où en est le chantier, et quand reprend-il ?`);
+    setTimeout(() => document.getElementById('is-desc')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  }
+
   hasProof(stepId: string) { return this.proofs().some((x) => x.stepId === stepId); }
 
   meta(s: Step) {
-    const when = s.plannedFor ? `${MONTHS[+s.plannedFor.slice(5, 7) - 1]} ${s.plannedFor.slice(0, 4)}` : null;
+    const when = s.plannedFor ? monthLabel(s.plannedFor) : null;
     if (s.status === 'validated') return 'Validée' + (s.validatedAt ? ` le ${new Date(s.validatedAt).toLocaleDateString('fr-FR')}` : '');
     if (s.status === 'submitted') return this.project()?.role === 'owner' ? 'Terminée selon le chef, en attente de ta validation' : 'Envoyée au propriétaire, en attente de validation';
+    if (this.isLate(s)) return `En retard : prévue en ${when}`;
     return when ? `Prévue en ${when}` : 'Pas encore de date';
   }
 

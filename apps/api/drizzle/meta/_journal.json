@@ -15,6 +15,13 @@
       "when": 1797289765610,
       "tag": "0001_proofs",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797290778967,
+      "tag": "0002_issues",
+      "breakpoints": true
     }
   ]
 }
