@@ -1,0 +1,137 @@
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
+
+const at = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
+
+// ---------------------------------------------------------------------------
+// Application tables
+// ---------------------------------------------------------------------------
+
+export const users = pgTable(
+  'users',
+  {
+    id: text('id').primaryKey(),
+    email: text('email').notNull(),
+    emailVerified: boolean('email_verified').notNull().default(false),
+    displayName: text('display_name').notNull(),
+    passwordHash: text('password_hash'),
+    createdAt: at('created_at').notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('users_email_idx').on(t.email)],
+);
+
+export const CITIES = ['douala', 'yaounde', 'bafoussam', 'autre'] as const;
+export const FINISHES = ['eco', 'std', 'moy'] as const;
+export const ROLES = ['owner', 'chef'] as const;
+export const STEP_STATUSES = ['todo', 'submitted', 'validated'] as const;
+
+export type City = (typeof CITIES)[number];
+export type Finish = (typeof FINISHES)[number];
+export type ProjectRole = (typeof ROLES)[number];
+export type StepStatus = (typeof STEP_STATUSES)[number];
+
+export const projects = pgTable(
+  'projects',
+  {
+    id: text('id').primaryKey(),
+    /** Short public reference, e.g. "A27". Shown instead of the owner's name. */
+    code: text('code').notNull(),
+    name: text('name').notNull(),
+    city: text('city', { enum: CITIES }).notNull(),
+    surfaceM2: integer('surface_m2').notNull(),
+    finish: text('finish', { enum: FINISHES }).notNull(),
+    createdAt: at('created_at').notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('projects_code_idx').on(t.code), check('surface_positive', sql`${t.surfaceM2} > 0`)],
+);
+
+export const projectMembers = pgTable(
+  'project_members',
+  {
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    role: text('role', { enum: ROLES }).notNull(),
+    createdAt: at('created_at').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.projectId, t.userId] }), index('project_members_user_idx').on(t.userId)],
+);
+
+export const steps = pgTable(
+  'steps',
+  {
+    id: text('id').primaryKey(),
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull(),
+    name: text('name').notNull(),
+    /** Planned amount for this step, in euro cents. */
+    amountCents: integer('amount_cents').notNull(),
+    plannedFor: text('planned_for'), // "YYYY-MM"
+    status: text('status', { enum: STEP_STATUSES }).notNull().default('todo'),
+    submittedAt: at('submitted_at'),
+    validatedAt: at('validated_at'),
+    validatedBy: text('validated_by').references(() => users.id, { onDelete: 'set null' }),
+  },
+  (t) => [
+    uniqueIndex('steps_project_position_idx').on(t.projectId, t.position),
+    check('amount_non_negative', sql`${t.amountCents} >= 0`),
+  ],
+);
+
+export const invites = pgTable(
+  'invites',
+  {
+    id: text('id').primaryKey(),
+    projectId: text('project_id')
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    /** Stored as the SHA-256 of the code: a leaked table gives nobody access. */
+    codeHash: text('code_hash').notNull(),
+    /** Last four characters, to show the owner which code is active. */
+    codeHint: text('code_hint').notNull(),
+    createdBy: text('created_by')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: at('created_at').notNull().defaultNow(),
+    expiresAt: at('expires_at').notNull(),
+    usedBy: text('used_by').references(() => users.id, { onDelete: 'set null' }),
+    usedAt: at('used_at'),
+    revokedAt: at('revoked_at'),
+  },
+  (t) => [uniqueIndex('invites_code_hash_idx').on(t.codeHash), index('invites_project_idx').on(t.projectId)],
+);
+
+// ---------------------------------------------------------------------------
+// Authentication state (@nestjs/authentication). Sessions are stored by the
+// SHA-256 of the cookie value, so nothing here can be replayed.
+// ---------------------------------------------------------------------------
+
+export const sessions = pgTable(
+  'sessions',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id').notNull(),
+    createdAt: at('created_at').notNull(),
+    expiresAt: at('expires_at').notNull(),
+    lastActiveAt: at('last_active_at').notNull(),
+    mfa: text('mfa', { enum: ['pending', 'verified'] }),
+    metadata: jsonb('metadata').$type<Record<string, unknown>>(),
+  },
+  (t) => [index('sessions_user_id_idx').on(t.userId), index('sessions_expires_at_idx').on(t.expiresAt)],
+);

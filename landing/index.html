@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Batimboa · Ton chantier au pays, vérifié à chaque étape</title>
+<meta name="claude:search" content="Landing page en français de Batimboa, un service de suivi de chantier pour la diaspora qui construit une maison au pays. On y lit le problème, le fonctionnement en trois étapes, un estimateur de budget de construction au Cameroun et la promesse de discrétion, puis on rejoint une liste d'attente. Style sobre, bleu cobalt sur blanc, police IBM Plex Sans.">
+<meta name="description" content="Batimboa aide la diaspora à construire au pays sans se faire avoir : photos impossibles à truquer, prix comparés au marché, et une discrétion totale.">
+<meta property="og:title" content="Batimboa · Ton chantier au pays, vérifié à chaque étape">
+<meta property="og:description" content="Des preuves à chaque étape, des prix vérifiés, et personne ne sait que tu construis si tu ne le veux pas.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#14213D; --muted:#566079; --line:#DADEE6; --bg:#F2F3F5; --card:#FFFFFF;
+  --blue:#2346D1; --blue-dark:#1A36A8; --blue-soft:#E8EEFF;
+  --green:#0F7A47; --green-soft:#E7F5EC; --amber:#8A4B08; --amber-soft:#FFF1DB;
+  --r:8px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+body{margin:0;font-family:'IBM Plex Sans',system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+h1,h2,h3{line-height:1.2;margin:0;text-wrap:balance;font-weight:600}
+p{margin:0}
+a{color:var(--blue)}a:hover{color:var(--blue-dark)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-weight:500}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:var(--r);border:0;background:var(--blue);color:#fff;font:600 16px/1 inherit;font-family:inherit;text-decoration:none;cursor:pointer}
+.btn:hover{background:var(--blue-dark);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid #B8C0D0}
+.btn.ghost:hover{background:#fff;color:var(--ink)}
+
+/* header */
+header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+header .wrap{display:flex;align-items:center;justify-content:space-between;min-height:64px;gap:16px}
+.logo{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:600;color:var(--ink);text-decoration:none}
+header nav{display:flex;gap:24px;align-items:center}
+header nav a.l{color:var(--muted);text-decoration:none;font-size:15px}
+header nav a.l:hover{color:var(--ink)}
+@media (max-width:720px){header nav a.l{display:none}header .btn{min-height:44px;padding:0 14px;font-size:15px}}
+
+/* hero */
+.hero{padding:72px 0 64px;background:#fff;border-bottom:1px solid var(--line)}
+.hero .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center}
+.eyebrow{display:inline-block;font-size:13px;font-weight:600;color:var(--blue);background:var(--blue-soft);padding:4px 10px;border-radius:4px;margin-bottom:20px}
+.hero h1{font-size:clamp(34px,5vw,52px);letter-spacing:-.02em}
+.hero p.lead{font-size:19px;color:var(--muted);margin-top:20px;max-width:34em}
+.hero .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:32px}
+.hero small{display:block;margin-top:16px;color:var(--muted);font-size:14px}
+.phone{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px;max-width:380px;justify-self:end;width:100%}
+.ph-card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.ph-row{display:flex;justify-content:space-between;gap:12px;font-size:14px}
+.ruler{display:flex;gap:4px;margin-top:10px}
+.ruler span{flex:1;height:10px;border-radius:2px;background:var(--line)}
+.ruler span.d{background:var(--blue)}
+.ruler span.c{background:var(--blue-soft);outline:2px solid var(--blue);outline-offset:-2px}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:20px}
+.chk svg{flex-shrink:0;margin-top:2px}
+.alert{background:var(--amber-soft);color:#6B3A06;border-radius:var(--r);padding:12px 14px;font-size:14px;line-height:20px;display:flex;gap:8px}
+@media (max-width:860px){.hero .wrap{grid-template-columns:1fr}.phone{justify-self:start}}
+
+/* sections */
+section{padding:72px 0}
+.sec-h{max-width:40em;margin-bottom:40px}
+.sec-h h2{font-size:clamp(26px,3.4vw,36px);letter-spacing:-.01em}
+.sec-h p{color:var(--muted);font-size:18px;margin-top:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:860px){.grid3{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:24px;display:flex;flex-direction:column;gap:10px}
+.card h3{font-size:19px}
+.card p{color:var(--muted);font-size:16px}
+.ico{width:40px;height:40px;border-radius:var(--r);background:var(--blue-soft);color:var(--blue);display:flex;align-items:center;justify-content:center}
+.pain{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.pain ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.pain li{border-left:0;padding:20px;background:var(--bg);border-radius:var(--r);font-size:17px}
+.pain li b{display:block;font-weight:600;margin-bottom:4px}
+.pain li span{color:var(--muted);font-size:16px}
+@media (max-width:720px){.pain ul{grid-template-columns:1fr}}
+
+.steps{counter-reset:s;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.steps li{list-style:none;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:24px}
+.steps li::before{counter-increment:s;content:counter(s);display:flex;width:32px;height:32px;border-radius:999px;background:var(--blue);color:#fff;font-weight:600;align-items:center;justify-content:center;margin-bottom:14px}
+.steps h3{font-size:18px;margin-bottom:6px}
+.steps p{color:var(--muted)}
+@media (max-width:860px){.steps{grid-template-columns:1fr}}
+ol.steps{padding:0;margin:0}
+
+/* estimator */
+.est{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.est-box{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start}
+@media (max-width:860px){.est-box{grid-template-columns:1fr}}
+fieldset{border:0;padding:0;margin:0 0 20px}
+legend{font-size:14px;font-weight:600;color:var(--muted);margin-bottom:8px;padding:0}
+.seg{display:flex;gap:4px;background:#E4E7EE;border-radius:var(--r);padding:4px}
+.seg label{flex:1;position:relative}
+.seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.seg span{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:6px;font-size:15px;font-weight:500;color:var(--muted);text-align:center;padding:0 6px}
+.seg input:checked+span{background:#fff;color:var(--ink);font-weight:600}
+.seg input:focus-visible+span{outline:2px solid var(--blue);outline-offset:2px}
+.result{background:var(--bg);border-radius:var(--r);padding:24px}
+.result .big{font-size:30px;font-weight:600;line-height:1.2;margin-top:4px}
+.result table{width:100%;border-collapse:collapse;margin-top:20px;font-size:15px}
+.result td{padding:10px 0;border-top:1px solid var(--line)}
+.result td:last-child{text-align:right;font-weight:600;white-space:nowrap}
+.note{font-size:13px;color:var(--muted);margin-top:16px}
+
+/* discretion */
+.disc{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:720px){.disc{grid-template-columns:1fr}}
+
+/* faq */
+details{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:0 20px;margin-bottom:8px}
+summary{cursor:pointer;font-weight:600;font-size:17px;min-height:56px;display:flex;align-items:center;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";margin-left:auto;font-size:22px;color:var(--muted)}
+details[open] summary::after{content:"–"}
+details p{color:var(--muted);padding-bottom:18px}
+
+/* waitlist */
+.wl{background:var(--ink);color:#fff}
+.wl .sec-h p{color:#C3CADB}
+form.wlf{background:#fff;color:var(--ink);border-radius:var(--r);padding:28px;display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:720px}
+@media (max-width:720px){form.wlf{grid-template-columns:1fr}}
+.f{display:flex;flex-direction:column;gap:6px}
+.f.full{grid-column:1/-1}
+.f label{font-size:14px;font-weight:600}
+.f input,.f select{min-height:48px;border:1px solid #B8C0D0;border-radius:var(--r);padding:0 12px;font:inherit;font-size:16px;color:var(--ink);background:#fff}
+.consent{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--muted)}
+.consent input{width:20px;height:20px;margin-top:2px;flex-shrink:0}
+.err{color:#B42E19;font-size:14px;min-height:20px}
+.ok{background:var(--green-soft);color:#0B5E36;border-radius:var(--r);padding:20px;max-width:720px;font-size:17px}
+footer{padding:32px 0;color:var(--muted);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="logo" href="#top" aria-label="Batimboa, accueil">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2346D1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10l8-6 8 6v10"></path><circle cx="12" cy="14" r="2.5"></circle></svg>
+      batimboa
+    </a>
+    <nav aria-label="Navigation principale">
+      <a class="l" href="#comment">Comment ça marche</a>
+      <a class="l" href="#budget">Budget</a>
+      <a class="l" href="#discretion">Discrétion</a>
+      <a class="btn" href="#liste">Rejoindre la liste</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <span class="eyebrow">Pour la diaspora qui construit au pays</span>
+        <h1>Ton chantier au pays, vérifié à chaque étape.</h1>
+        <p class="lead">Des photos impossibles à truquer, des prix comparés au marché, et tu ne verses la tranche suivante qu'une fois l'étape prouvée. Avec ton chef de chantier actuel, ou un chef noté sur ses vrais chantiers.</p>
+        <div class="cta">
+          <a class="btn" href="#liste">Rejoindre la liste d'attente</a>
+          <a class="btn ghost" href="#budget">Estimer mon budget</a>
+        </div>
+        <small>Accès anticipé gratuit pour les premiers inscrits. Aucune carte bancaire.</small>
+      </div>
+
+      <div class="phone" aria-label="Aperçu de l'application">
+        <div class="ph-card">
+          <div class="ph-row"><b style="font-weight:600">Projet <span class="mono">#A27</span></b><span style="color:var(--muted)">3 sur 9 étapes</span></div>
+          <div class="ruler" aria-hidden="true"><span class="d"></span><span class="d"></span><span class="d"></span><span class="c"></span><span></span><span></span><span></span><span></span><span></span></div>
+        </div>
+        <div class="ph-card" style="display:flex;flex-direction:column;gap:8px">
+          <b style="font-weight:600;font-size:15px">Murs du rez-de-chaussée</b>
+          <div class="chk"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0F7A47" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>6 photos prises sur place, dans l'app</div>
+          <div class="chk"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0F7A47" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>Code <span class="mono">4821</span> lu sur la photo</div>
+          <div class="chk"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0F7A47" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>Heure du serveur, pas du téléphone</div>
+        </div>
+        <div class="alert"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8A4B08" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;margin-top:2px"><path d="M12 3l10 18H2z"></path><path d="M12 10v5M12 18h.01"></path></svg><span>Ciment facturé 22&nbsp;% au-dessus du prix moyen à Yaoundé.</span></div>
+        <p style="font-size:12px;color:var(--muted)">Exemple d'écran, données fictives.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="pain" aria-labelledby="pain-h">
+    <div class="wrap">
+      <div class="sec-h"><h2 id="pain-h">Construire de loin, c'est souvent envoyer de l'argent à l'aveugle.</h2></div>
+      <ul>
+        <li><b>Des photos qui ne prouvent rien</b><span>Une photo WhatsApp peut dater du mois dernier, ou venir d'un autre chantier.</span></li>
+        <li><b>Des prix impossibles à vérifier</b><span>Le sac de ciment est-il vraiment à ce prix ? Depuis l'Europe, tu ne peux pas savoir.</span></li>
+        <li><b>Des retards découverts trop tard</b><span>Tu l'apprends pendant tes vacances au pays, quand l'argent est déjà parti.</span></li>
+        <li><b>La famille au milieu</b><span>Le cousin fait de son mieux, mais il n'est pas du métier, et un conflit d'argent abîme une famille.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="comment" aria-labelledby="how-h">
+    <div class="wrap">
+      <div class="sec-h"><h2 id="how-h">Comment ça marche</h2><p>Trois étapes, et ton chef de chantier n'a rien à installer.</p></div>
+      <ol class="steps">
+        <li><h3>Tu crées ton chantier</h3><p>Ton terrain, tes étapes et ton budget. Batimboa te donne une fourchette de prix par étape pour ta ville.</p></li>
+        <li><h3>Tu invites ton chef</h3><p>Tu lui envoies un code par WhatsApp. C'est gratuit pour lui, c'est inclus dans ton abonnement.</p></li>
+        <li><h3>Tu valides avant de payer</h3><p>Il envoie ses photos depuis l'app, même sans réseau. Tu vérifies l'étape, puis tu verses la tranche avec ton service habituel.</p></li>
+      </ol>
+      <div class="grid3" style="margin-top:16px">
+        <div class="card"><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg></div><h3>Des preuves</h3><p>Photos prises dans l'app uniquement, avec lieu, heure du serveur et défis avec code. La galerie n'est pas acceptée.</p></div>
+        <div class="card"><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M6 16V10M10 16V6M14 16v-4M18 16V8"></path></svg></div><h3>Des prix vérifiés</h3><p>Chaque ligne du devis est comparée aux prix du marché dans ta ville. Un écart ? Tu demandes une explication avant de payer.</p></div>
+        <div class="card"><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"></path><path d="M9 12l2 2 4-4"></path></svg></div><h3>Un expert si besoin</h3><p>Retard ou travail mal fait : un technicien ou un ingénieur qualifié passe sur le chantier, tiré au sort, jamais choisi par le chef.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="budget" class="est" aria-labelledby="est-h">
+    <div class="wrap">
+      <div class="sec-h"><h2 id="est-h">Combien coûte ta maison au Cameroun ?</h2><p>Une première idée, avant même de parler à un chef de chantier.</p></div>
+      <div class="est-box">
+        <form id="est" onsubmit="return false">
+          <fieldset><legend>Surface habitable</legend><div class="seg">
+            <label><input type="radio" name="surf" value="80"><span>80 m²</span></label>
+            <label><input type="radio" name="surf" value="120" checked><span>120 m²</span></label>
+            <label><input type="radio" name="surf" value="200"><span>200 m²</span></label>
+          </div></fieldset>
+          <fieldset><legend>Ville</legend><div class="seg">
+            <label><input type="radio" name="ville" value="1.175"><span>Douala</span></label>
+            <label><input type="radio" name="ville" value="1" checked><span>Yaoundé</span></label>
+            <label><input type="radio" name="ville" value="0.875"><span>Bafoussam</span></label>
+          </div></fieldset>
+          <fieldset><legend>Finition</legend><div class="seg">
+            <label><input type="radio" name="fin" value="eco"><span>Économique</span></label>
+            <label><input type="radio" name="fin" value="std" checked><span>Standard</span></label>
+            <label><input type="radio" name="fin" value="moy"><span>Moyen standing</span></label>
+          </div></fieldset>
+        </form>
+        <div class="result" aria-live="polite">
+          <span style="color:var(--muted);font-size:14px">Coût total estimé</span>
+          <div class="big" id="r-eur">–</div>
+          <div style="color:var(--muted)" id="r-fcfa">–</div>
+          <table><tbody id="r-rows"></tbody></table>
+          <p class="note">Moyennes publiées pour 2026 (fourchettes de prix au m² et écarts entre villes), pas un devis. Main-d'œuvre incluse dans chaque étape. 1&nbsp;€ = 655,957 FCFA. Prévois 15 à 20&nbsp;% de marge.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="discretion" aria-labelledby="disc-h">
+    <div class="wrap">
+      <div class="sec-h"><h2 id="disc-h">Ton chantier, c'est tes affaires.</h2><p>Beaucoup préfèrent construire sans que tout le monde le sache. Batimboa est privé par défaut.</p></div>
+      <div class="disc">
+        <div class="card"><h3>Toi seul décides qui sait</h3><p>Ta femme voit tout, ton frère seulement les photos, ta tante rien. Tu choisis pour chaque personne.</p></div>
+        <div class="card"><h3>Un téléphone qui ne dit rien</h3><p>Notifications neutres, verrouillage par code ou empreinte. Rien ne s'affiche si quelqu'un prend ton téléphone.</p></div>
+        <div class="card"><h3>Anonyme sur le terrain</h3><p>L'expert voit « Projet A27 », pas ton nom. L'adresse exacte n'est jamais montrée aux autres utilisateurs.</p></div>
+        <div class="card"><h3>Fier de ta maison ? Partage-la</h3><p>Le time-lapse de ta maison qui sort de terre reste privé. Tu peux le partager si tu le souhaites, c'est ton choix.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="faq-h" style="padding-top:0">
+    <div class="wrap" style="max-width:820px">
+      <div class="sec-h"><h2 id="faq-h">Questions fréquentes</h2></div>
+      <details><summary>Batimboa touche-t-il mon argent ?</summary><p>Non, jamais. Tu continues à envoyer l'argent avec ton service habituel. Batimboa te dit seulement quand l'étape est prouvée, pour que tu décides de verser ou non.</p></details>
+      <details><summary>Je travaille déjà avec un chef de chantier. Je dois en changer ?</summary><p>Non. Tu l'invites avec un code, il utilise Batimboa gratuitement depuis son téléphone, sans rien installer.</p></details>
+      <details><summary>Et si le chef n'a pas de réseau sur le chantier ?</summary><p>Les photos sont prises et enregistrées sans internet, avec le lieu et l'heure. Elles partent toutes seules quand le réseau revient, et tu vois l'heure de prise comme l'heure de réception.</p></details>
+      <details><summary>Dans quels pays ?</summary><p>Nous commençons par le Cameroun. D'autres pays suivront selon les inscriptions : indique le tien dans le formulaire.</p></details>
+      <details><summary>Combien ça coûte ?</summary><p>Un abonnement mensuel par chantier, sans engagement. Les premiers inscrits à la liste ont un accès anticipé gratuit pour tester.</p></details>
+    </div>
+  </section>
+
+  <section id="liste" class="wl" aria-labelledby="wl-h">
+    <div class="wrap">
+      <div class="sec-h"><h2 id="wl-h">Rejoins la liste d'attente</h2><p>On ouvre l'accès par petits groupes. Les premiers inscrits testent gratuitement.</p></div>
+      <form class="wlf" id="wl" novalidate>
+        <div class="f full"><label for="email">Ton e-mail</label><input id="email" name="email" type="email" autocomplete="email" required inputmode="email"></div>
+        <div class="f"><label for="res">Tu vis en</label>
+          <select id="res" name="residence"><option value="">Choisir</option><option>Allemagne</option><option>France</option><option>Belgique</option><option>Suisse</option><option>Canada</option><option>Royaume-Uni</option><option>États-Unis</option><option>Autre</option></select></div>
+        <div class="f"><label for="pays">Ton chantier est au</label>
+          <select id="pays" name="chantier"><option value="">Choisir</option><option>Cameroun</option><option>Côte d'Ivoire</option><option>Sénégal</option><option>RD Congo</option><option>Gabon</option><option>Bénin</option><option>Togo</option><option>Maroc</option><option>Algérie</option><option>Autre</option></select></div>
+        <div class="f full"><label for="etape">Où en es-tu ?</label>
+          <select id="etape" name="etape"><option value="">Choisir</option><option>Je cherche un terrain</option><option>J'ai un terrain, pas encore commencé</option><option>Chantier en cours</option><option>J'ai déjà construit</option></select></div>
+        <label class="consent full"><input type="checkbox" id="ok" name="consent" required><span>J'accepte que Batimboa m'écrive au sujet du lancement. Désinscription en un clic.</span></label>
+        <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+        <div class="full" style="display:flex;flex-direction:column;gap:8px">
+          <button class="btn" type="submit" id="wl-btn">M'inscrire</button>
+          <div class="err" id="wl-err" role="alert"></div>
+        </div>
+      </form>
+      <div class="ok" id="wl-ok" hidden role="status">Merci, tu es sur la liste. On t'écrit dès que ton accès est prêt. En attendant, partage Batimboa en privé à quelqu'un qui construit.</div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Batimboa</span>
+    <span><a href="#">Mentions légales</a> · <a href="#">Confidentialité</a></span>
+  </div>
+</footer>
+
+<script>
+// ---- Estimateur ----
+(function () {
+  var R = 655.957;
+  var M2 = { eco: [80000, 120000], std: [120000, 180000], moy: [180000, 280000] };
+  var PARTS = [['Plans et permis', 4], ['Fondations', 14], ['Murs, chaînages et dalle', 26], ['Toiture', 14], ['Portes et fenêtres', 10], ['Électricité et plomberie', 10], ['Finitions', 22]];
+  var nb = ' ';
+  function eur(v) { return (Math.round(v / R / 100) * 100).toLocaleString('fr-FR').replace(/\s/g, nb) + nb + '€'; }
+  function mf(v) { return (v / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 1 }); }
+  var f = document.getElementById('est');
+  function calc() {
+    var surf = +f.surf.value, k = +f.ville.value, m = M2[f.fin.value];
+    var lo = surf * m[0] * k, hi = surf * m[1] * k;
+    document.getElementById('r-eur').textContent = eur(lo) + ' à ' + eur(hi);
+    document.getElementById('r-fcfa').textContent = mf(lo) + ' à ' + mf(hi) + ' M FCFA';
+    var tb = document.getElementById('r-rows'); tb.textContent = '';
+    PARTS.forEach(function (p) {
+      var tr = document.createElement('tr');
+      var a = document.createElement('td'); a.textContent = p[0];
+      var b = document.createElement('td'); b.textContent = eur(lo * p[1] / 100) + ' à ' + eur(hi * p[1] / 100);
+      tr.appendChild(a); tr.appendChild(b); tb.appendChild(tr);
+    });
+  }
+  f.addEventListener('change', calc); calc();
+})();
+
+// ---- Liste d'attente ----
+// À configurer : l'adresse du service qui reçoit les inscriptions (ex. formulaire Brevo, Tally ou notre API).
+var WAITLIST_ENDPOINT = '';
+(function () {
+  var form = document.getElementById('wl'), err = document.getElementById('wl-err'), btn = document.getElementById('wl-btn');
+  form.addEventListener('submit', function (e) {
+    e.preventDefault(); err.textContent = '';
+    if (form.website.value) return; // piège à robots
+    var email = form.email.value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = 'Entre une adresse e-mail valide.'; form.email.focus(); return; }
+    if (!form.consent.checked) { err.textContent = 'Coche la case pour qu\'on puisse t\'écrire.'; return; }
+    var data = { email: email, residence: form.residence.value, chantier: form.chantier.value, etape: form.etape.value, source: location.search };
+    btn.disabled = true; btn.textContent = 'Envoi…';
+    var done = function () { form.hidden = true; document.getElementById('wl-ok').hidden = false; };
+    if (!WAITLIST_ENDPOINT) { done(); return; } // aperçu : pas encore relié
+    fetch(WAITLIST_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+      .then(function (r) { if (!r.ok) throw 0; done(); })
+      .catch(function () { btn.disabled = false; btn.textContent = 'M\'inscrire'; err.textContent = 'L\'envoi a échoué. Réessaie dans un instant.'; });
+  });
+})();
+</script>
+</body>
+</html>
