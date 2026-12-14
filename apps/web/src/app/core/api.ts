@@ -1,0 +1,80 @@
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+
+export type City = 'douala' | 'yaounde' | 'bafoussam' | 'autre';
+export type Finish = 'eco' | 'std' | 'moy';
+export type Role = 'owner' | 'chef';
+export type StepStatus = 'todo' | 'submitted' | 'validated';
+
+export interface User { id: string; email: string; displayName: string; emailVerified: boolean; }
+export interface ProjectSummary { id: string; code: string; name: string; city: City; role: Role; }
+export interface Step {
+  id: string; position: number; name: string; amountCents: number; plannedFor: string | null;
+  status: StepStatus; submittedAt: string | null; validatedAt: string | null;
+}
+export interface Project {
+  id: string; code: string; name: string; city: City; surfaceM2: number; finish: Finish; role: Role;
+  currentStepId: string | null; steps: Step[];
+  members: Array<{ userId: string; displayName: string; role: Role }>;
+}
+export interface Estimate {
+  lowFcfa: number; highFcfa: number; lowEurCents: number; highEurCents: number;
+  steps: Array<{ name: string; share: number; lowEurCents: number; highEurCents: number }>;
+}
+
+/** Thin typed wrapper over the API. Every call returns a promise; errors carry the API's French message. */
+@Injectable({ providedIn: 'root' })
+export class Api {
+  private http = inject(HttpClient);
+
+  me() { return this.call<User>(this.http.get<User>('/api/me')); }
+  signIn(email: string, password: string) { return this.call<User>(this.http.post<User>('/api/auth/sign-in', { email, password })); }
+  signUp(email: string, password: string, displayName: string) {
+    return this.call<User>(this.http.post<User>('/api/auth/sign-up', { email, password, displayName }));
+  }
+  signOut() { return this.call<void>(this.http.post<void>('/api/auth/sign-out', {})); }
+
+  estimate(surface: number, city: City, finish: Finish) {
+    return this.call<Estimate>(this.http.get<Estimate>('/api/estimate', { params: { surface, city, finish } }));
+  }
+  projects() { return this.call<ProjectSummary[]>(this.http.get<ProjectSummary[]>('/api/projects')); }
+  project(id: string) { return this.call<Project>(this.http.get<Project>(`/api/projects/${id}`)); }
+  createProject(body: { name: string; city: City; surfaceM2: number; finish: Finish }) {
+    return this.call<{ id: string; code: string }>(this.http.post<{ id: string; code: string }>('/api/projects', body));
+  }
+  updateStep(pid: string, sid: string, body: Partial<Pick<Step, 'name' | 'amountCents' | 'plannedFor'>>) {
+    return this.call<void>(this.http.patch<void>(`/api/projects/${pid}/steps/${sid}`, body));
+  }
+  stepAction(pid: string, sid: string, action: 'submit' | 'validate' | 'reopen') {
+    return this.call<void>(this.http.post<void>(`/api/projects/${pid}/steps/${sid}/${action}`, {}));
+  }
+  createInvite(pid: string) {
+    return this.call<{ code: string; expiresAt: string }>(this.http.post<{ code: string; expiresAt: string }>(`/api/projects/${pid}/invites`, {}));
+  }
+  removeMember(pid: string, uid: string) { return this.call<void>(this.http.delete<void>(`/api/projects/${pid}/members/${uid}`)); }
+  join(code: string) { return this.call<{ projectId: string }>(this.http.post<{ projectId: string }>('/api/join', { code })); }
+
+  private async call<T>(obs: import('rxjs').Observable<T>): Promise<T> {
+    try {
+      return await firstValueFrom(obs);
+    } catch (e) {
+      throw new ApiError(e as HttpErrorResponse);
+    }
+  }
+}
+
+export class ApiError extends Error {
+  readonly status: number;
+  constructor(res: HttpErrorResponse) {
+    const body = res.error as { message?: string | string[] } | null;
+    const msg = Array.isArray(body?.message) ? body.message[0] : body?.message;
+    super(
+      res.status === 0 ? 'Pas de connexion. Réessaie quand le réseau revient.'
+      : res.status === 400 && !msg?.match(/[éèàç]/) ? 'Vérifie les informations saisies.'
+      : res.status === 429 ? 'Trop de tentatives. Patiente quelques minutes.'
+      : msg || 'Une erreur est survenue. Réessaie.',
+    );
+    this.status = res.status;
+  }
+}

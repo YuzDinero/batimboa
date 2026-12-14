@@ -1,0 +1,253 @@
+import { Component, computed, inject, input, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { Api, type Project, type Step } from '../core/api';
+import { CITY_LABEL, eur } from '../core/money';
+import { Topbar } from '../ui/topbar';
+
+const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+
+@Component({
+  selector: 'bt-chantier',
+  imports: [Topbar, RouterLink, FormsModule],
+  template: `
+    <bt-topbar back="/chantiers" backLabel="Mes chantiers" />
+    <main class="page">
+      @if (error()) { <div class="banner err" role="alert">{{ error() }}</div> }
+      @if (project(); as p) {
+        <div>
+          <h1>{{ p.name }}</h1>
+          <p class="muted">Projet <span class="mono">#{{ p.code }}</span> · {{ city[p.city] }} · {{ p.surfaceM2 }} m² · {{ done() }} sur {{ p.steps.length }} étapes validées</p>
+        </div>
+
+        <div class="ruler" aria-hidden="true">
+          @for (s of p.steps; track s.id) {
+            <span [class.d]="s.status === 'validated'" [class.c]="s.id === p.currentStepId"></span>
+          }
+        </div>
+
+        @if (p.role === 'owner') {
+          <div class="stats">
+            <div class="card"><span class="muted">Validé</span><strong>{{ money(paid()) }}</strong></div>
+            <div class="card"><span class="muted">Budget prévu</span><strong>{{ money(total()) }}</strong></div>
+          </div>
+        }
+
+        @if (justValidated(); as s) {
+          <div class="banner ok undo" role="status">
+            <span><b>Étape validée.</b> Tu peux maintenant envoyer {{ money(s.amountCents) }} avec ton service de transfert habituel.</span>
+            <button class="btn link" type="button" (click)="act(s, 'reopen')">Annuler</button>
+          </div>
+        }
+
+        <h2>Les étapes</h2>
+        <ol class="timeline">
+          @for (s of p.steps; track s.id; let last = $last) {
+            <li [class.active]="s.id === p.currentStepId">
+              <span class="dot" [class.done]="s.status === 'validated'" [class.cur]="s.id === p.currentStepId" aria-hidden="true">
+                @if (s.status === 'validated') {
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>
+                } @else { {{ s.position }} }
+              </span>
+              @if (!last) { <span class="line" [class.done]="s.status === 'validated'" aria-hidden="true"></span> }
+              <div class="body">
+                <div class="head"><b>{{ s.name }}</b><span class="amt">{{ money(s.amountCents) }}</span></div>
+                <span class="meta" [class.ok]="s.status === 'validated'" [class.warn]="s.status === 'submitted'">{{ meta(s) }}</span>
+
+                @if (editing() === s.id) {
+                  <form class="edit" (ngSubmit)="saveEdit(s)">
+                    <div class="field"><label [for]="'amt-' + s.id">Montant (€)</label>
+                      <input [id]="'amt-' + s.id" name="amt" type="number" inputmode="numeric" min="0" step="10" [(ngModel)]="editAmount" /></div>
+                    <div class="field"><label [for]="'mon-' + s.id">Prévue pour</label>
+                      <input [id]="'mon-' + s.id" name="mon" type="month" [(ngModel)]="editMonth" /></div>
+                    <div class="row2">
+                      <button class="btn secondary" type="button" (click)="editing.set(null)">Annuler</button>
+                      <button class="btn" type="submit" [disabled]="busy()">Enregistrer</button>
+                    </div>
+                  </form>
+                } @else {
+                  @if (p.role === 'owner' && s.status === 'submitted') {
+                    <button class="btn" type="button" (click)="confirming.set(s)">Vérifier et valider</button>
+                  }
+                  @if (p.role === 'chef' && s.id === p.currentStepId && s.status === 'todo') {
+                    <button class="btn" type="button" (click)="act(s, 'submit')" [disabled]="busy()">J'ai terminé cette étape</button>
+                  }
+                  @if (p.role === 'owner' && s.status !== 'validated') {
+                    <button class="btn link" type="button" (click)="startEdit(s)">Modifier le montant ou la date</button>
+                  }
+                }
+              </div>
+            </li>
+          }
+        </ol>
+
+        <h2>Chef de chantier</h2>
+        @if (chefs().length) {
+          <div class="list">
+            @for (m of chefs(); track m.userId) {
+              <div class="member">
+                <span><b>{{ m.displayName }}</b><small class="muted">Rattaché au chantier</small></span>
+                @if (p.role === 'owner') {
+                  <button class="btn link danger" type="button" (click)="removing.set(m)">Retirer son accès</button>
+                }
+              </div>
+            }
+          </div>
+        } @else if (p.role === 'owner') {
+          <div class="card">
+            <p class="muted">Aucun chef rattaché. Envoie-lui un code : c'est gratuit pour lui, c'est inclus dans ton abonnement.</p>
+          </div>
+        }
+        @if (p.role === 'owner') {
+          <a class="btn secondary" [routerLink]="['/chantiers', p.id, 'inviter']">{{ chefs().length ? 'Inviter un autre chef' : 'Inviter mon chef de chantier' }}</a>
+        }
+      } @else if (!error()) {
+        <p class="muted" role="status">Chargement…</p>
+      }
+    </main>
+
+    @if (confirming(); as s) {
+      <div class="scrim" (click)="confirming.set(null)"></div>
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-t">
+        <h2 id="sheet-t">Valider « {{ s.name }} » ?</h2>
+        <p>Le chef de chantier a déclaré l'étape terminée. Une fois validée, tu peux verser {{ money(s.amountCents) }} avec ton service habituel.</p>
+        <p class="muted small">Batimboa ne touche jamais ton argent. Tu pourras annuler tant que l'étape suivante n'a pas avancé.</p>
+        <button class="btn" type="button" (click)="act(s, 'validate')" [disabled]="busy()">Oui, valider l'étape</button>
+        <button class="btn secondary" type="button" (click)="confirming.set(null)">Pas encore</button>
+      </div>
+    }
+    @if (removing(); as m) {
+      <div class="scrim" (click)="removing.set(null)"></div>
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rm-t">
+        <h2 id="rm-t">Retirer l'accès de {{ m.displayName }} ?</h2>
+        <p>Il ne verra plus ce chantier et ne pourra plus envoyer de preuves. L'historique reste dans ton dossier.</p>
+        <button class="btn danger-bg" type="button" (click)="remove(m.userId)" [disabled]="busy()">Retirer son accès</button>
+        <button class="btn secondary" type="button" (click)="removing.set(null)">Garder</button>
+      </div>
+    }
+  `,
+  styles: `
+    .ruler { display: flex; gap: 4px; }
+    .ruler span { flex: 1; height: 10px; border-radius: 2px; background: var(--line); }
+    .ruler span.d { background: var(--blue); }
+    .ruler span.c { background: var(--blue-soft); outline: 2px solid var(--blue); outline-offset: -2px; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stats .card { display: flex; flex-direction: column; font-size: 14px; }
+    .stats strong { font-size: 20px; line-height: 28px; }
+    .undo { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+    .timeline { list-style: none; margin: 0; padding: 0; }
+    .timeline li { position: relative; display: grid; grid-template-columns: 28px 1fr; gap: 12px; padding-bottom: 16px; }
+    .dot { width: 28px; height: 28px; border-radius: 999px; border: 2px solid #c3cadb; background: #fff; color: var(--muted); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; z-index: 1; }
+    .dot.done { background: var(--blue); border-color: var(--blue); }
+    .dot.cur { border-color: var(--blue); color: var(--blue); }
+    .line { position: absolute; left: 13px; top: 32px; bottom: 4px; width: 2px; background: var(--line); }
+    .line.done { background: var(--blue); }
+    .body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    li.active .body { background: #fff; border: 1.5px solid var(--blue); border-radius: var(--r); padding: 14px; }
+    .head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+    .amt { font-weight: 500; white-space: nowrap; }
+    .meta { font-size: 13px; color: var(--muted); }
+    .meta.ok { color: var(--green); }
+    .meta.warn { color: var(--amber); }
+    .body .btn.link { align-self: flex-start; font-size: 14px; font-weight: 500; }
+    .edit { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .member { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; }
+    .member b { display: block; font-weight: 600; }
+    .member small { font-size: 13px; }
+    .danger { color: var(--red); }
+    .danger-bg { background: var(--red); }
+    .danger-bg:hover { background: #8a2412; }
+    .scrim { position: fixed; inset: 0; background: rgba(20, 33, 61, .55); z-index: 10; }
+    .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 11; max-width: 560px; margin: 0 auto; background: #fff; border-radius: 8px 8px 0 0; padding: 20px 20px 28px; display: flex; flex-direction: column; gap: 12px; }
+    .small { font-size: 13px; }
+  `,
+})
+export class ChantierPage {
+  private api = inject(Api);
+  readonly id = input.required<string>();
+  readonly project = signal<Project | null>(null);
+  readonly error = signal('');
+  readonly busy = signal(false);
+  readonly confirming = signal<Step | null>(null);
+  readonly removing = signal<{ userId: string; displayName: string } | null>(null);
+  readonly justValidated = signal<Step | null>(null);
+  readonly editing = signal<string | null>(null);
+  editAmount = 0;
+  editMonth = '';
+  readonly city = CITY_LABEL;
+  readonly money = eur;
+
+  readonly done = computed(() => this.project()?.steps.filter((s) => s.status === 'validated').length ?? 0);
+  readonly total = computed(() => this.project()?.steps.reduce((a, s) => a + s.amountCents, 0) ?? 0);
+  readonly paid = computed(() => this.project()?.steps.filter((s) => s.status === 'validated').reduce((a, s) => a + s.amountCents, 0) ?? 0);
+  readonly chefs = computed(() => this.project()?.members.filter((m) => m.role === 'chef') ?? []);
+
+  ngOnInit() { this.reload(); }
+
+  async reload() {
+    try {
+      this.project.set(await this.api.project(this.id()));
+      this.error.set('');
+    } catch (e) {
+      this.error.set((e as Error).message);
+    }
+  }
+
+  meta(s: Step) {
+    const when = s.plannedFor ? `${MONTHS[+s.plannedFor.slice(5, 7) - 1]} ${s.plannedFor.slice(0, 4)}` : null;
+    if (s.status === 'validated') return 'Validée' + (s.validatedAt ? ` le ${new Date(s.validatedAt).toLocaleDateString('fr-FR')}` : '');
+    if (s.status === 'submitted') return this.project()?.role === 'owner' ? 'Terminée selon le chef, en attente de ta validation' : 'Envoyée au propriétaire, en attente de validation';
+    return when ? `Prévue en ${when}` : 'Pas encore de date';
+  }
+
+  async act(s: Step, action: 'submit' | 'validate' | 'reopen') {
+    this.busy.set(true);
+    try {
+      await this.api.stepAction(this.id(), s.id, action);
+      this.confirming.set(null);
+      this.justValidated.set(action === 'validate' ? s : null);
+      await this.reload();
+    } catch (e) {
+      this.error.set((e as Error).message);
+      this.confirming.set(null);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  startEdit(s: Step) {
+    this.editAmount = Math.round(s.amountCents / 100);
+    this.editMonth = s.plannedFor ?? '';
+    this.editing.set(s.id);
+  }
+
+  async saveEdit(s: Step) {
+    this.busy.set(true);
+    try {
+      await this.api.updateStep(this.id(), s.id, {
+        amountCents: Math.max(0, Math.round(Number(this.editAmount) || 0) * 100),
+        plannedFor: this.editMonth || null,
+      });
+      this.editing.set(null);
+      await this.reload();
+    } catch (e) {
+      this.error.set((e as Error).message);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  async remove(userId: string) {
+    this.busy.set(true);
+    try {
+      await this.api.removeMember(this.id(), userId);
+      this.removing.set(null);
+      await this.reload();
+    } catch (e) {
+      this.error.set((e as Error).message);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}
