@@ -29,9 +29,7 @@
                 "input": "public"
               }
             ],
-            "styles": [
-              "src/styles.scss"
-            ]
+            "styles": ["@fontsource/ibm-plex-sans/latin-400.css", "@fontsource/ibm-plex-sans/latin-500.css", "@fontsource/ibm-plex-sans/latin-600.css", "@fontsource/ibm-plex-mono/latin-500.css", "src/styles.scss"]
           },
           "configurations": {
             "production": {
@@ -47,7 +45,8 @@
                   "maximumError": "8kB"
                 }
               ],
-              "outputHashing": "all"
+              "outputHashing": "all",
+              "serviceWorker": "ngsw-config.json"
             },
             "development": {
               "optimization": false,

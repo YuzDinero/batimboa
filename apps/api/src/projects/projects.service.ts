@@ -3,7 +3,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, asc, eq, gt, isNull, ne, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { invites, projectMembers, projects, steps, users, type ProjectRole } from '../database/schema.js';
+import { invites, projectMembers, projects, proofs, steps, users, type ProjectRole } from '../database/schema.js';
 import { hashCode, newInviteCode, newProjectCode } from './codes.js';
 import { estimate } from './estimate.js';
 import { ProjectAccess } from './project-access.service.js';
@@ -95,6 +95,10 @@ export class ProjectsService {
     const current = await this.currentStep(projectId);
     if (current?.id !== stepId) {
       throw new ConflictException("Ce n'est pas l'étape en cours.");
+    }
+    const [proof] = await this.db.select({ id: proofs.id }).from(proofs).where(eq(proofs.stepId, stepId)).limit(1);
+    if (!proof) {
+      throw new ConflictException("Ajoute au moins une photo de l'étape avant de la déclarer terminée.");
     }
     await this.db
       .update(steps)

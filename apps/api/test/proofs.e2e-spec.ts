@@ -1,11 +1,12 @@
 import { execSync } from 'node:child_process';
-import { generateKeyPairSync, randomBytes, sign, createHash } from 'node:crypto';
 import { rmSync } from 'node:fs';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createHash, sign } from 'node:crypto';
 import { canonical } from '../src/proofs/signature.js';
+import { fakeJpeg, jwk, metaFor, privateKey } from './proof-helper.js';
 
 const DB = process.env.TEST_DATABASE_URL ?? 'postgres://postgres@127.0.0.1:5432/batimboa_test';
 process.env.DATABASE_URL = DB;
@@ -14,21 +15,10 @@ process.env.STORAGE_DIR = './storage-test';
 
 let app: INestApplication;
 const password = 'un-mot-de-passe-long';
-const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
-const jwk = publicKey.export({ format: 'jwk' });
-
 async function account(name: string) {
   const agent = request.agent(app.getHttpServer());
   await agent.post('/api/auth/sign-up').send({ email: `${name}-${Date.now()}-${Math.random().toString(36).slice(2)}@example.test`, password, displayName: name }).expect(201);
   return agent;
-}
-const fakeJpeg = () => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), randomBytes(2000)]);
-
-function metaFor(photo: Buffer, stepId: string, deviceId: string, extra: Record<string, unknown> = {}) {
-  const fields = { sha256: createHash('sha256').update(photo).digest('hex'), capturedAt: new Date().toISOString(), lat: 3.8667, lng: 11.5167, accuracyM: 9, stepId, challengeId: (extra.challengeId as string) ?? null };
-  const signature = sign('sha256', Buffer.from(canonical(fields)), { key: privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64');
-  const { sha256: _, ...rest } = fields;
-  return { ...rest, deviceId, signature, ...extra };
 }
 
 beforeAll(async () => {

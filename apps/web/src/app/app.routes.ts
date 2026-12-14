@@ -12,6 +12,7 @@ export const routes: Routes = [
       { path: 'chantiers', loadComponent: () => import('./pages/chantiers').then((m) => m.Chantiers), title: 'Mes chantiers · Batimboa' },
       { path: 'chantiers/nouveau', loadComponent: () => import('./pages/nouveau').then((m) => m.Nouveau), title: 'Nouveau chantier · Batimboa' },
       { path: 'chantiers/:id', loadComponent: () => import('./pages/chantier').then((m) => m.ChantierPage), title: 'Chantier · Batimboa' },
+      { path: 'chantiers/:id/photo', loadComponent: () => import('./pages/photo').then((m) => m.PhotoPage), title: 'Photo · Batimboa' },
       { path: 'chantiers/:id/inviter', loadComponent: () => import('./pages/inviter').then((m) => m.Inviter), title: 'Inviter le chef · Batimboa' },
       { path: 'rejoindre', loadComponent: () => import('./pages/rejoindre').then((m) => m.Rejoindre), title: 'Rejoindre un chantier · Batimboa' },
     ],

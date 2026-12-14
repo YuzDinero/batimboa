@@ -1,7 +1,9 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Outbox } from '../core/outbox';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Api, type Project, type Step } from '../core/api';
+import { Api, type Project, type Proof, type Step } from '../core/api';
+import { ProofsPanel } from '../ui/proofs-panel';
 import { CITY_LABEL, eur } from '../core/money';
 import { Topbar } from '../ui/topbar';
 
@@ -9,11 +11,12 @@ const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet'
 
 @Component({
   selector: 'bt-chantier',
-  imports: [Topbar, RouterLink, FormsModule],
+  imports: [Topbar, RouterLink, FormsModule, ProofsPanel],
   template: `
     <bt-topbar back="/chantiers" backLabel="Mes chantiers" />
     <main class="page">
       @if (error()) { <div class="banner err" role="alert">{{ error() }}</div> }
+      @if (photoSaved()) { <div class="banner ok" role="status">Photo signée et enregistrée. Elle part dès qu'il y a du réseau.</div> }
       @if (project(); as p) {
         <div>
           <h1>{{ p.name }}</h1>
@@ -70,7 +73,11 @@ const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet'
                     <button class="btn" type="button" (click)="confirming.set(s)">Vérifier et valider</button>
                   }
                   @if (p.role === 'chef' && s.id === p.currentStepId && s.status === 'todo') {
-                    <button class="btn" type="button" (click)="act(s, 'submit')" [disabled]="busy()">J'ai terminé cette étape</button>
+                    @if (hasProof(s.id)) {
+                      <button class="btn" type="button" (click)="act(s, 'submit')" [disabled]="busy()">J'ai terminé cette étape</button>
+                    } @else {
+                      <span class="meta">Ajoute au moins une photo de l'étape pour pouvoir la déclarer terminée.</span>
+                    }
                   }
                   @if (p.role === 'owner' && s.status !== 'validated') {
                     <button class="btn link" type="button" (click)="startEdit(s)">Modifier le montant ou la date</button>
@@ -80,6 +87,8 @@ const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet'
             </li>
           }
         </ol>
+
+        <bt-proofs [project]="p" (loadedProofs)="proofs.set($event)" (changed)="reload()" />
 
         <h2>Chef de chantier</h2>
         @if (chefs().length) {
@@ -173,6 +182,8 @@ export class ChantierPage {
   readonly removing = signal<{ userId: string; displayName: string } | null>(null);
   readonly justValidated = signal<Step | null>(null);
   readonly editing = signal<string | null>(null);
+  readonly proofs = signal<Proof[]>([]);
+  readonly photoSaved = signal(!!(history.state as { photoSaved?: boolean } | null)?.photoSaved);
   editAmount = 0;
   editMonth = '';
   readonly city = CITY_LABEL;
@@ -183,16 +194,35 @@ export class ChantierPage {
   readonly paid = computed(() => this.project()?.steps.filter((s) => s.status === 'validated').reduce((a, s) => a + s.amountCents, 0) ?? 0);
   readonly chefs = computed(() => this.project()?.members.filter((m) => m.role === 'chef') ?? []);
 
+  private outbox = inject(Outbox);
+
+  constructor() {
+    // When a queued photo reaches the server, refresh the page (the network is back).
+    let first = true;
+    effect(() => {
+      this.outbox.delivered();
+      if (first) { first = false; return; }
+      untracked(() => { this.photoSaved.set(false); void this.reload(); });
+    });
+  }
+
   ngOnInit() { this.reload(); }
 
   async reload() {
     try {
-      this.project.set(await this.api.project(this.id()));
+      const p = await this.api.project(this.id());
+      this.project.set(p);
       this.error.set('');
+      // The chef's phone keeps the step list so the camera works on site without network.
+      if (p.role === 'chef') localStorage.setItem(`bt:project:${p.id}`, JSON.stringify({ ...p, members: [] }));
     } catch (e) {
-      this.error.set((e as Error).message);
+      const cached = (e as { status?: number }).status === 0 ? localStorage.getItem(`bt:project:${this.id()}`) : null;
+      if (cached && !this.project()) this.project.set(JSON.parse(cached) as Project);
+      this.error.set(cached ? 'Hors ligne : tu vois la dernière version enregistrée sur ce téléphone.' : (e as Error).message);
     }
   }
+
+  hasProof(stepId: string) { return this.proofs().some((x) => x.stepId === stepId); }
 
   meta(s: Step) {
     const when = s.plannedFor ? `${MONTHS[+s.plannedFor.slice(5, 7) - 1]} ${s.plannedFor.slice(0, 4)}` : null;

@@ -28,3 +28,11 @@ cd apps/api
 npm test                                   # tests unitaires
 npx vitest run --config ./vitest.config.e2e.ts   # parcours complet sur PostgreSQL (base batimboa_test)
 ```
+
+## Preuves photo et hors ligne
+
+- Le chef prend la photo dans l'app (caméra uniquement, pas de galerie). Le téléphone la signe avec sa propre clé P-256 (non exportable, gardée dans IndexedDB) avec l'heure, la position GPS et l'étape.
+- Sans réseau, la photo signée reste dans une file d'attente (IndexedDB) et part toute seule au retour du réseau, au retour dans l'app, ou chaque minute.
+- Le propriétaire peut envoyer un défi : un code à 4 chiffres que le chef écrit sur un papier dans la photo (valable 2 h).
+- Une étape ne peut pas être déclarée terminée sans au moins une photo.
+- L'app est une PWA (service worker Angular) : elle s'ouvre sans réseau. Les polices sont hébergées par l'app (pas de Google Fonts, RGPD).

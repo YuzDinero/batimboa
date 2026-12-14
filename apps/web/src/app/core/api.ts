@@ -18,6 +18,12 @@ export interface Project {
   currentStepId: string | null; steps: Step[];
   members: Array<{ userId: string; displayName: string; role: Role }>;
 }
+export interface Challenge { id: string; stepId: string; code: string; instruction: string; expiresAt: string; fulfilled: string | null; }
+export interface Proof {
+  id: string; stepId: string; capturedAt: string; receivedAt: string; note: string | null;
+  distanceM: number | null; onSite: boolean | null; accuracyM: number;
+  offline: boolean; weak: boolean; delayMin: number; challengeId: string | null; signed: boolean;
+}
 export interface Estimate {
   lowFcfa: number; highFcfa: number; lowEurCents: number; highEurCents: number;
   steps: Array<{ name: string; share: number; lowEurCents: number; highEurCents: number }>;
@@ -54,6 +60,25 @@ export class Api {
   }
   removeMember(pid: string, uid: string) { return this.call<void>(this.http.delete<void>(`/api/projects/${pid}/members/${uid}`)); }
   join(code: string) { return this.call<{ projectId: string }>(this.http.post<{ projectId: string }>('/api/join', { code })); }
+
+  registerDevice(publicKeyJwk: JsonWebKey) {
+    return this.call<{ deviceId: string }>(this.http.post<{ deviceId: string }>('/api/devices', { publicKeyJwk }));
+  }
+  challenges(pid: string) { return this.call<Challenge[]>(this.http.get<Challenge[]>(`/api/projects/${pid}/challenges`)); }
+  createChallenge(pid: string, stepId: string, instruction: string) {
+    return this.call<Challenge>(this.http.post<Challenge>(`/api/projects/${pid}/challenges`, { stepId, instruction }));
+  }
+  proofs(pid: string) { return this.call<Proof[]>(this.http.get<Proof[]>(`/api/projects/${pid}/proofs`)); }
+  proofImageUrl(pid: string, proofId: string) { return `/api/projects/${pid}/proofs/${proofId}/image`; }
+  uploadProof(pid: string, photo: Blob, meta: object) {
+    const form = new FormData();
+    form.append('meta', JSON.stringify(meta));
+    form.append('photo', photo, 'photo.jpg');
+    return this.call<{ id: string }>(this.http.post<{ id: string }>(`/api/projects/${pid}/proofs`, form));
+  }
+  setSiteFromProof(pid: string, proofId: string) {
+    return this.call<void>(this.http.post<void>(`/api/projects/${pid}/proofs/${proofId}/site`, {}));
+  }
 
   private async call<T>(obs: import('rxjs').Observable<T>): Promise<T> {
     try {

@@ -3,10 +3,12 @@ import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { fakeJpeg, jwk, metaFor } from './proof-helper.js';
 
 const DB = process.env.TEST_DATABASE_URL ?? 'postgres://postgres@127.0.0.1:5432/batimboa_test';
 process.env.DATABASE_URL = DB;
 process.env.COOKIE_INSECURE = '1';
+process.env.STORAGE_DIR = './storage-test-projects';
 
 let app: INestApplication;
 const password = 'un-mot-de-passe-long';
@@ -30,6 +32,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await app?.close();
+  (await import('node:fs')).rmSync('./storage-test-projects', { recursive: true, force: true });
 });
 
 describe('authentication', () => {
@@ -108,6 +111,11 @@ describe('projects, invitations and steps', () => {
     // Only the current step can be submitted, and only a submitted step validated.
     await chef.post(`/api/projects/${pid}/steps/${second.id}/submit`).expect(409);
     await owner.post(`/api/projects/${pid}/steps/${first.id}/validate`).expect(409);
+    // A step can't be declared done without a photo from the site.
+    await chef.post(`/api/projects/${pid}/steps/${first.id}/submit`).expect(409);
+    const { deviceId } = (await chef.post('/api/devices').send({ publicKeyJwk: jwk }).expect(201)).body;
+    const photo = fakeJpeg();
+    await chef.post(`/api/projects/${pid}/proofs`).field('meta', JSON.stringify(metaFor(photo, first.id, deviceId))).attach('photo', photo, 'p.jpg').expect(201);
     await chef.post(`/api/projects/${pid}/steps/${first.id}/submit`).expect(204);
     await chef.post(`/api/projects/${pid}/steps/${first.id}/validate`).expect(404);
     await owner.post(`/api/projects/${pid}/steps/${first.id}/validate`).expect(204);
