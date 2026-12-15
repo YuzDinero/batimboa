@@ -70,7 +70,7 @@ export const projects = pgTable(
     createdAt: at('created_at').notNull().defaultNow(),
     /** Subscription of this project, mirrored from Stripe webhooks. */
     plan: text('plan', { enum: PLAN_IDS }),
-    billingInterval: text('billing_interval', { enum: ['month', 'year'] }),
+    billingInterval: text('billing_interval', { enum: ['month', 'half', 'year'] }),
     subscriptionStatus: text('subscription_status'),
     stripeSubscriptionId: text('stripe_subscription_id'),
     currentPeriodEnd: at('current_period_end'),

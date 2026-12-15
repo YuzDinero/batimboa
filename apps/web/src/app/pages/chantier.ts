@@ -137,7 +137,7 @@ const SILENT_ALERT_DAYS = 10;
           @if (!b.plan) {
             <div class="card plan">
               <b>Choisis une formule pour inviter ton chef</b>
-              <span class="muted">Le chef rejoint gratuitement : c'est inclus dans ta formule. À partir de 19,99 € par mois.</span>
+              <span class="muted">Le chef rejoint gratuitement : c'est inclus dans ta formule. Offre de lancement : à partir de 14,99 € par mois.</span>
               <a class="btn" [routerLink]="['/chantiers', p.id, 'abonnement']">Voir les formules</a>
             </div>
           } @else {

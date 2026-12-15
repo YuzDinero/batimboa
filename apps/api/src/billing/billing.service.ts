@@ -1,12 +1,12 @@
-import { randomInt } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { BadRequestException, ConflictException, Inject, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, count, eq, gte, isNotNull, isNull } from 'drizzle-orm';
+import { and, count, eq, gte, isNotNull, isNull, like } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type Stripe from 'stripe';
 import { projectMembers, projects, referralRewards, stripeEvents, users, type PlanId } from '../database/schema.js';
 import { ProjectAccess } from '../projects/project-access.service.js';
-import { effectivePlan, lookupKey, parseLookupKey, PLANS, REFERRAL_CREDIT_CENTS, REFERRER_YEARLY_CAP, type Interval } from './plans.js';
+import { effectivePlan, lookupKey, MONTHS, parseLookupKey, PLANS, REFERRAL_CREDIT_CENTS, REFERRER_YEARLY_CAP, simulationOn, type Interval } from './plans.js';
 import { STRIPE } from './stripe.provider.js';
 
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -51,17 +51,20 @@ export class BillingService {
       currentPeriodEnd: p.currentPeriodEnd,
       cancelAtPeriodEnd: p.cancelAtPeriodEnd,
       chefLimit: plan?.chefLimit ?? 0,
-      paymentsEnabled: !!this.stripe,
+      paymentsEnabled: !!this.stripe || simulationOn(),
+      simulation: !this.stripe && simulationOn(),
+      simulated: !!p.stripeSubscriptionId?.startsWith('sim_'),
     };
   }
 
   async checkout(userId: string, projectId: string, plan: PlanId, interval: Interval) {
     await this.access.require(userId, projectId, ['owner']);
-    const stripe = this.client();
     const [p] = await this.db.select().from(projects).where(eq(projects.id, projectId));
     if (p.stripeSubscriptionId && p.subscriptionStatus && !ENDED.has(p.subscriptionStatus)) {
       throw new ConflictException('Ce chantier a déjà une formule. Change-la depuis « Gérer mon abonnement ».');
     }
+    if (!this.stripe && simulationOn()) return this.simulate(projectId, plan, interval);
+    const stripe = this.client();
     const prices = await stripe.prices.list({ lookup_keys: [lookupKey(plan, interval)], active: true, limit: 1 });
     const price = prices.data[0];
     if (!price) {
@@ -83,6 +86,27 @@ export class BillingService {
     });
     if (!session.url) throw new ServiceUnavailableException('Le paiement n’a pas pu démarrer. Réessaie.');
     return { url: session.url };
+  }
+
+  /** Activates the plan at once, as if Stripe had confirmed the payment. Only when simulation is on. */
+  private async simulate(projectId: string, plan: PlanId, interval: Interval) {
+    const end = new Date();
+    end.setMonth(end.getMonth() + MONTHS[interval]);
+    await this.db
+      .update(projects)
+      .set({ plan, billingInterval: interval, subscriptionStatus: 'active', stripeSubscriptionId: `sim_${randomUUID()}`, currentPeriodEnd: end, cancelAtPeriodEnd: false })
+      .where(eq(projects.id, projectId));
+    return { url: this.appUrl(`/chantiers/${projectId}/abonnement?paye=1`) };
+  }
+
+  async stopSimulation(userId: string, projectId: string) {
+    await this.access.require(userId, projectId, ['owner']);
+    const done = await this.db
+      .update(projects)
+      .set({ plan: null, billingInterval: null, subscriptionStatus: null, stripeSubscriptionId: null, currentPeriodEnd: null, cancelAtPeriodEnd: false })
+      .where(and(eq(projects.id, projectId), like(projects.stripeSubscriptionId, 'sim\\_%')))
+      .returning({ id: projects.id });
+    if (!done.length) throw new ConflictException('Aucune simulation en cours sur ce chantier.');
   }
 
   /** Stripe's own page to change plan, update the card, download invoices or stop. */

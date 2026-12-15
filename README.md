@@ -102,6 +102,7 @@ Il n'y a rien à installer : ouvre simplement `landing/index.html` dans un navig
 | `STRIPE_WEBHOOK_SECRET` | Secret de signature du webhook Stripe | non défini |
 | `STRIPE_PORTAL_CONFIGURATION` | Réglages du portail client, créés par le script ci-dessous | non défini |
 | `STRIPE_AUTOMATIC_TAX` | `1` pour que Stripe Tax calcule la TVA (à activer d'abord dans Stripe) | non défini |
+| `BILLING_SIMULATION` | `1` pour simuler le paiement sans Stripe : la formule s'active tout de suite, sans aucun encaissement. Ignoré si `NODE_ENV=production` | non défini |
 | `BILLING_DEV_FREE` | `1` en développement uniquement : chaque chantier se comporte comme s'il avait la formule la plus haute | non défini |
 | `COOKIE_INSECURE` | Mettre `1` uniquement si l'app est servie en HTTP ailleurs que sur `localhost` | non défini |
 
