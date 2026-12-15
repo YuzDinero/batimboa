@@ -4,9 +4,7 @@ import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createHash, sign } from 'node:crypto';
-import { canonical } from '../src/proofs/signature.js';
-import { fakeJpeg, jwk, metaFor, privateKey } from './proof-helper.js';
+import { fakeJpeg, jwk, metaFor } from './proof-helper.js';
 
 const DB = process.env.TEST_DATABASE_URL ?? 'postgres://postgres@127.0.0.1:5432/batimboa_test';
 process.env.DATABASE_URL = DB;
