@@ -48,12 +48,13 @@ const DEFAULT_INSTRUCTION = 'Photographie le papier posé sur le mur le plus ré
         <form class="card ask" (ngSubmit)="ask()">
           <div class="field">
             <label for="instr">Ce que tu veux voir</label>
-            <input id="instr" name="instr" maxlength="200" [(ngModel)]="instruction" required />
-            <span class="hint">Le chef recevra un code à 4 chiffres à écrire sur un papier. Il a 2 heures. Une vieille photo ne peut pas contenir ce code.</span>
+            <input id="instr" name="instr" maxlength="200" [(ngModel)]="instruction" required
+              placeholder="Montre le mur nord et le code." aria-describedby="instr-hint" />
+            <span class="hint" id="instr-hint">Écris une consigne de 3 à 200 caractères. Le chef aura 2 heures pour photographier le code à 4 chiffres écrit sur papier.</span>
           </div>
           <div class="row2">
             <button class="btn secondary" type="button" (click)="asking.set(false)">Annuler</button>
-            <button class="btn" type="submit" [disabled]="busy()">Envoyer le défi</button>
+            <button class="btn" type="submit" [disabled]="busy() || instruction.trim().length < 3">Envoyer le défi</button>
           </div>
         </form>
       } @else {

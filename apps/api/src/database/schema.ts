@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   boolean,
+  customType,
   doublePrecision,
   check,
   index,
@@ -73,6 +74,26 @@ export const projectMembers = pgTable(
     createdAt: at('created_at').notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.projectId, t.userId] }), index('project_members_user_idx').on(t.userId)],
+);
+
+export const DOCUMENT_KINDS = ['titre-foncier', 'permis-de-construire'] as const;
+export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
+const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' });
+
+/** Private owner attachments, independent of steps and signed site photos. */
+export const projectDocuments = pgTable(
+  'project_documents',
+  {
+    id: text('id').primaryKey(),
+    projectId: text('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+    kind: text('kind', { enum: DOCUMENT_KINDS }).notNull(),
+    name: text('name').notNull(),
+    mime: text('mime').notNull(),
+    bytes: integer('bytes').notNull(),
+    content: bytea('content').notNull(),
+    createdAt: at('created_at').notNull().defaultNow(),
+  },
+  (t) => [index('project_documents_project_idx').on(t.projectId)],
 );
 
 export const steps = pgTable(

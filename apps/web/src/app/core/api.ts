@@ -9,6 +9,10 @@ export type StepStatus = 'todo' | 'submitted' | 'validated';
 
 export interface User { id: string; email: string; displayName: string; emailVerified: boolean; }
 export interface ProjectSummary { id: string; code: string; name: string; city: City; role: Role; }
+export type DocumentKind = 'titre-foncier' | 'permis-de-construire';
+export interface ProjectDocument {
+  id: string; kind: DocumentKind; name: string; bytes: number; createdAt: string;
+}
 export interface Step {
   id: string; position: number; name: string; amountCents: number; plannedFor: string | null;
   status: StepStatus; submittedAt: string | null; validatedAt: string | null;
@@ -65,6 +69,19 @@ export class Api {
   }
   removeMember(pid: string, uid: string) { return this.call<void>(this.http.delete<void>(`/api/projects/${pid}/members/${uid}`)); }
   join(code: string) { return this.call<{ projectId: string }>(this.http.post<{ projectId: string }>('/api/join', { code })); }
+
+  documents(pid: string) {
+    return this.call<ProjectDocument[]>(this.http.get<ProjectDocument[]>(`/api/projects/${pid}/documents`));
+  }
+  addDocument(pid: string, kind: DocumentKind, file: File) {
+    const form = new FormData();
+    form.append('file', file);
+    return this.call<ProjectDocument>(this.http.post<ProjectDocument>(`/api/projects/${pid}/documents/${kind}`, form));
+  }
+  documentUrl(pid: string, id: string) { return `/api/projects/${pid}/documents/${id}`; }
+  removeDocument(pid: string, id: string) {
+    return this.call<void>(this.http.delete<void>(this.documentUrl(pid, id)));
+  }
 
   registerDevice(publicKeyJwk: JsonWebKey) {
     return this.call<{ deviceId: string }>(this.http.post<{ deviceId: string }>('/api/devices', { publicKeyJwk }));

@@ -15,7 +15,9 @@ import { Topbar } from '../ui/topbar';
       <form class="card form" (ngSubmit)="join()" novalidate>
         <div class="field">
           <label for="code">Code d'accès</label>
-          <input id="code" name="code" class="mono" [(ngModel)]="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="BAT-A27-K4P9QX" />
+          <input id="code" name="code" class="mono" [(ngModel)]="code" autocomplete="one-time-code"
+            autocapitalize="characters" spellcheck="false" placeholder="BAT-…" aria-describedby="code-hint" required />
+          <span class="hint" id="code-hint">Garde les deux tirets, comme dans <b class="mono">BAT-A27-K4P9QX</b>.</span>
         </div>
         @if (error()) { <div class="banner err" role="alert">{{ error() }}</div> }
         <button class="btn" type="submit" [disabled]="busy()">{{ busy() ? 'Vérification…' : 'Rejoindre' }}</button>
@@ -32,11 +34,12 @@ export class Rejoindre {
   readonly error = signal('');
 
   async join() {
-    if (this.code.trim().length < 6) return this.error.set('Entre ton code pour continuer.');
+    const code = this.code.toUpperCase().replace(/\s+/g, '');
+    if (!/^BAT-[A-Z]\d{2}-[A-Z0-9]{6}$/.test(code)) return this.error.set('Vérifie que ton code suit le format BAT-A27-K4P9QX.');
     this.busy.set(true);
     this.error.set('');
     try {
-      const { projectId } = await this.api.join(this.code);
+      const { projectId } = await this.api.join(code);
       await this.router.navigate(['/chantiers', projectId]);
     } catch (e) {
       this.error.set((e as Error).message);

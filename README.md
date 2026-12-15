@@ -7,6 +7,7 @@ Batimboa est un service de suivi de chantier pour la diaspora africaine francoph
 ## Ce que fait l'application
 
 - **Budget** : un estimateur donne une fourchette de coûts au Cameroun selon la ville, la surface et le niveau de finition. Le résultat est découpé en 7 étapes.
+- **Documents du chantier** — Le propriétaire peut joindre le titre foncier et le permis de construire à la création du chantier ou plus tard. Il est seul à pouvoir ajouter, télécharger et supprimer ces pièces facultatives. Batimboa les conserve dans PostgreSQL sans vérifier leur validité. Chaque fichier PDF, JPEG ou PNG peut peser jusqu’à 10 Mo. Ces pièces restent séparées des preuves photo et n’interviennent pas dans la validation des étapes.
 - **Étapes et paiements** : le chantier avance étape par étape. Le chef déclare une étape terminée, puis le propriétaire la vérifie et la valide avant de payer. Batimboa ne touche jamais l'argent.
 - **Preuves photo** : les photos sont prises dans l'application uniquement, sans accès à la galerie. Chaque photo est signée par le téléphone, avec l'heure, la position GPS et l'étape. Une étape ne peut pas être déclarée terminée sans au moins une photo.
 - **Défis** : le propriétaire envoie un code à 4 chiffres. Le chef doit l'écrire sur un papier visible dans la photo, dans les 2 heures. Une vieille photo ne peut donc pas servir.

@@ -2,13 +2,14 @@ import { Component, computed, effect, inject, input, output, signal, untracked }
 import { FormsModule } from '@angular/forms';
 import { Api, type Issue, type IssueKind, type Project } from '../core/api';
 import { monthLabel } from '../core/money';
+import { MonthField } from './month-field';
 
 const KIND_LABEL: Record<IssueKind, string> = { retard: 'Retard', malfacon: 'Travail mal fait', autre: 'Autre problème' };
 
 /** Problems raised by the owner and answered in writing by the chef. A defect blocks the step's validation. */
 @Component({
   selector: 'bt-issues',
-  imports: [FormsModule],
+  imports: [FormsModule, MonthField],
   template: `
     @if (issues().length || project().role === 'owner') { <h2>Problèmes signalés</h2> }
     @if (error()) { <div class="banner err" role="alert">{{ error() }}</div> }
@@ -30,18 +31,17 @@ const KIND_LABEL: Record<IssueKind, string> = { retard: 'Retard', malfacon: 'Tra
         }
         @if (project().role === 'chef' && i.status !== 'resolved') {
           @if (answering() === i.id) {
-            <form class="form" (ngSubmit)="answer(i)">
+            <form class="form" (ngSubmit)="month.valid() && answer(i)">
               <div class="field">
                 <label [for]="'ans-' + i.id">Ta réponse</label>
-                <textarea [id]="'ans-' + i.id" name="ans" rows="3" maxlength="1000" [(ngModel)]="answerText" required></textarea>
+                <textarea [id]="'ans-' + i.id" name="ans" rows="3" maxlength="1000" [(ngModel)]="answerText" required
+                  [attr.aria-describedby]="'ans-hint-' + i.id" placeholder="Je reprends le mur lundi et j’envoie une photo."></textarea>
+                <span class="hint" [id]="'ans-hint-' + i.id">Explique la suite en 5 à 1 000 caractères.</span>
               </div>
-              <div class="field">
-                <label [for]="'nd-' + i.id">Nouvelle date de fin (facultatif)</label>
-                <input [id]="'nd-' + i.id" name="nd" type="month" [(ngModel)]="answerMonth" />
-              </div>
+              <bt-month-field #month [fieldId]="'nd-' + i.id" label="Nouveau mois de fin" [(value)]="answerMonth" />
               <div class="row2">
                 <button class="btn secondary" type="button" (click)="answering.set(null)">Annuler</button>
-                <button class="btn" type="submit" [disabled]="busy() || answerText.trim().length < 5">Envoyer</button>
+                <button class="btn" type="submit" [disabled]="busy() || answerText.trim().length < 5 || !month.valid()">Envoyer</button>
               </div>
             </form>
           } @else {
@@ -74,7 +74,8 @@ const KIND_LABEL: Record<IssueKind, string> = { retard: 'Retard', malfacon: 'Tra
           <div class="field">
             <label for="is-desc">Ce que tu constates</label>
             <textarea id="is-desc" name="desc" rows="3" maxlength="1000" [(ngModel)]="newText" required
-              placeholder="Ex. : fissure sur le mur nord, visible sur la photo du 12 mars."></textarea>
+              aria-describedby="is-desc-hint" placeholder="Fissure sur le mur nord, visible sur la photo du 12 mars."></textarea>
+            <span class="hint" id="is-desc-hint">Décris le problème en 5 à 1 000 caractères.</span>
           </div>
           @if (newKind() === 'malfacon') {
             <p class="banner warn">Tant que la malfaçon n'est pas réglée, tu ne peux pas valider cette étape. Ton argent reste chez toi.</p>

@@ -54,8 +54,9 @@ interface Fix { lat: number; lng: number; accuracyM: number; at: number; }
           <label class="check"><input type="checkbox" [(ngModel)]="answersChallenge" name="ch" /> Cette photo montre le code {{ challenge()!.code }}</label>
         }
         <div class="field">
-          <label for="note">Note (facultatif)</label>
-          <input id="note" name="note" maxlength="500" [(ngModel)]="note" placeholder="Ex. : coffrage des poteaux terminé" />
+          <label for="note">Note (facultative)</label>
+          <input id="note" name="note" maxlength="500" [(ngModel)]="note" placeholder="Coffrage des poteaux terminé" aria-describedby="note-hint" />
+          <span class="hint" id="note-hint">Décris la photo en 500 caractères maximum.</span>
         </div>
         <div class="row2">
           <button class="btn secondary" type="button" (click)="retake()" [disabled]="busy()">Reprendre</button>

@@ -1,5 +1,7 @@
 import { Component, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { IssuesPanel } from '../ui/issues-panel';
+import { DocumentsPanel } from '../ui/documents-panel';
+import { MonthField } from '../ui/month-field';
 import { Outbox } from '../core/outbox';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -12,7 +14,7 @@ const SILENT_ALERT_DAYS = 10;
 
 @Component({
   selector: 'bt-chantier',
-  imports: [Topbar, RouterLink, FormsModule, ProofsPanel, IssuesPanel],
+  imports: [Topbar, RouterLink, FormsModule, ProofsPanel, IssuesPanel, DocumentsPanel, MonthField],
   template: `
     <bt-topbar back="/chantiers" backLabel="Mes chantiers" />
     <main class="page">
@@ -45,6 +47,7 @@ const SILENT_ALERT_DAYS = 10;
             <div class="card"><span class="muted">Validé</span><strong>{{ money(paid()) }}</strong></div>
             <div class="card"><span class="muted">Budget prévu</span><strong>{{ money(total()) }}</strong></div>
           </div>
+          <bt-documents [projectId]="p.id" [uploadFailed]="documentUploadFailed" />
         }
 
         @if (justValidated(); as s) {
@@ -69,14 +72,21 @@ const SILENT_ALERT_DAYS = 10;
                 <span class="meta" [class.ok]="s.status === 'validated'" [class.warn]="s.status === 'submitted' || isLate(s)">{{ meta(s) }}</span>
 
                 @if (editing() === s.id) {
-                  <form class="edit" (ngSubmit)="saveEdit(s)">
-                    <div class="field"><label [for]="'amt-' + s.id">Montant (€)</label>
-                      <input [id]="'amt-' + s.id" name="amt" type="number" inputmode="numeric" min="0" step="10" [(ngModel)]="editAmount" /></div>
-                    <div class="field"><label [for]="'mon-' + s.id">Prévue pour</label>
-                      <input [id]="'mon-' + s.id" name="mon" type="month" [(ngModel)]="editMonth" /></div>
+                  <form class="edit" (ngSubmit)="month.valid() && saveEdit(s)">
+                    <div class="field">
+                      <label [for]="'amt-' + s.id">Montant (€)</label>
+                      <input [id]="'amt-' + s.id" name="amt" type="number" inputmode="numeric" min="0" max="1000000"
+                        step="1" required [(ngModel)]="editAmount" placeholder="3500"
+                        [attr.aria-describedby]="'amt-hint-' + s.id" [attr.aria-invalid]="!amountValid()" />
+                      <span class="hint" [id]="'amt-hint-' + s.id" aria-live="polite">
+                        {{ amountValid() ? '' : 'Montant invalide. ' }}De 0 à 1 000 000 € en euros entiers.
+                        Pour 3 500 €, écris <b>3500</b> sans espace ni symbole.
+                      </span>
+                    </div>
+                    <bt-month-field #month [fieldId]="'mon-' + s.id" label="Mois prévu" [(value)]="editMonth" />
                     <div class="row2">
                       <button class="btn secondary" type="button" (click)="editing.set(null)">Annuler</button>
-                      <button class="btn" type="submit" [disabled]="busy()">Enregistrer</button>
+                      <button class="btn" type="submit" [disabled]="busy() || !amountValid() || !month.valid()">Enregistrer</button>
                     </div>
                   </form>
                 } @else {
@@ -212,7 +222,8 @@ export class ChantierPage {
     return Math.floor((Date.now() - new Date(p.lastProofAt ?? p.createdAt).getTime()) / 86_400_000);
   });
   readonly photoSaved = signal(!!(history.state as { photoSaved?: boolean } | null)?.photoSaved);
-  editAmount = 0;
+  readonly documentUploadFailed = history.state?.documentUploadFailed === true;
+  editAmount: number | null = 0;
   editMonth = '';
   readonly city = CITY_LABEL;
   readonly money = eur;
@@ -235,8 +246,9 @@ export class ChantierPage {
   }
 
   ngOnInit() {
-    // Show "photo saved" once, not again on reload.
-    if (this.photoSaved()) history.replaceState({ ...history.state, photoSaved: false }, '');
+    if (this.photoSaved() || this.documentUploadFailed) {
+      history.replaceState({ ...history.state, photoSaved: false, documentUploadFailed: false }, '');
+    }
     this.reload();
   }
 
@@ -293,11 +305,16 @@ export class ChantierPage {
     this.editing.set(s.id);
   }
 
+  amountValid() {
+    return this.editAmount !== null && Number.isInteger(this.editAmount) && this.editAmount >= 0 && this.editAmount <= 1_000_000;
+  }
+
   async saveEdit(s: Step) {
+    if (!this.amountValid() || this.editAmount === null) return;
     this.busy.set(true);
     try {
       await this.api.updateStep(this.id(), s.id, {
-        amountCents: Math.max(0, Math.round(Number(this.editAmount) || 0) * 100),
+        amountCents: this.editAmount * 100,
         plannedFor: this.editMonth || null,
       });
       this.editing.set(null);

@@ -25,17 +25,22 @@ import { Session } from '../core/session';
         @if (mode() === 'up') {
           <div class="field">
             <label for="name">Ton prénom</label>
-            <input id="name" name="name" autocomplete="given-name" [(ngModel)]="name" required maxlength="80" />
+            <input id="name" name="name" autocomplete="given-name" [(ngModel)]="name" required maxlength="80"
+              placeholder="Amina" aria-describedby="name-hint" />
+            <span class="hint" id="name-hint">80 caractères maximum.</span>
           </div>
         }
         <div class="field">
           <label for="email">E-mail</label>
-          <input id="email" name="email" type="email" autocomplete="email" inputmode="email" [(ngModel)]="email" required />
+          <input id="email" name="email" type="email" autocomplete="email" inputmode="email" [(ngModel)]="email"
+            required maxlength="254" aria-describedby="email-hint" />
+          <span class="hint" id="email-hint">Par exemple <b>amina&#64;example.com</b></span>
         </div>
         <div class="field">
           <label for="pw">Mot de passe</label>
-          <input id="pw" name="pw" type="password" [attr.autocomplete]="mode() === 'in' ? 'current-password' : 'new-password'" [(ngModel)]="password" required />
-          @if (mode() === 'up') { <span class="hint">12 caractères minimum. Une phrase facile à retenir marche très bien.</span> }
+          <input id="pw" name="pw" type="password" [attr.autocomplete]="mode() === 'in' ? 'current-password' : 'new-password'"
+            [(ngModel)]="password" required [attr.aria-describedby]="mode() === 'up' ? 'pw-hint' : null" />
+          @if (mode() === 'up') { <span class="hint" id="pw-hint">Choisis une phrase de 12 à 128 caractères.</span> }
         </div>
         @if (error()) { <div class="banner err" role="alert">{{ error() }}</div> }
         <button class="btn" type="submit" [disabled]="busy()">{{ busy() ? 'Un instant…' : mode() === 'in' ? 'Me connecter' : 'Créer mon compte' }}</button>
@@ -67,7 +72,7 @@ export class Connexion {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email.trim())) return this.error.set('Entre une adresse e-mail valide.');
     if (this.mode() === 'up') {
       if (!this.name.trim()) return this.error.set('Entre ton prénom.');
-      if (this.password.length < 12) return this.error.set('Le mot de passe doit faire au moins 12 caractères.');
+      if (this.password.length < 12 || this.password.length > 128) return this.error.set('Utilise entre 12 et 128 caractères pour ton mot de passe.');
     }
     this.busy.set(true);
     try {

@@ -7,6 +7,7 @@ import { ThrottlerGuard, ThrottlerModule, minutes, normalizeIp } from '@nestjs/t
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { accountEmail } from './auth/account-email.js';
 import { AuthModule } from './auth/auth.module.js';
+import { DocumentsModule } from './documents/documents.module.js';
 import { HealthController } from './health.controller.js';
 import { ProjectsModule } from './projects/projects.module.js';
 import { ProofsModule } from './proofs/proofs.module.js';
@@ -44,6 +45,7 @@ export const trustedOrigins = () => (process.env.WEB_ORIGIN ? process.env.WEB_OR
     UsersModule,
     AuthModule,
     ProjectsModule,
+    DocumentsModule,
     ProofsModule,
     IssuesModule,
   ],

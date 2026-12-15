@@ -93,19 +93,26 @@ ol.steps{padding:0;margin:0}
 .est{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .est-box{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start}
 @media (max-width:860px){.est-box{grid-template-columns:1fr}}
-fieldset{border:0;padding:0;margin:0 0 20px}
+fieldset{border:0;padding:0;margin:0 0 20px;min-width:0}
 legend{font-size:14px;font-weight:600;color:var(--muted);margin-bottom:8px;padding:0}
 .seg{display:flex;gap:4px;background:#E4E7EE;border-radius:var(--r);padding:4px}
 .seg label{flex:1;position:relative}
 .seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
-.seg span{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:6px;font-size:15px;font-weight:500;color:var(--muted);text-align:center;padding:0 6px}
-.seg input:checked+span{background:#fff;color:var(--ink);font-weight:600}
+.seg span,.seg button{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:6px;font-size:15px;font-weight:500;color:var(--muted);text-align:center;padding:0 6px}
+.seg button{flex:1;background:transparent;border:0;font-family:inherit;cursor:pointer}
+.seg input:checked+span,.seg button[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:600}
 .seg input:focus-visible+span{outline:2px solid var(--blue);outline-offset:2px}
+.surface{margin-bottom:20px;color:var(--muted)}
+.surface input[aria-invalid=true]{border-color:#B42E19}
+.surface input[aria-invalid=true]+small{color:#B42E19}
+.f small{font-size:13px;color:var(--muted)}
 .result{background:var(--bg);border-radius:var(--r);padding:24px}
-.result .big{font-size:30px;font-weight:600;line-height:1.2;margin-top:4px}
+.result .big{font-size:clamp(20px,5.5vw,28px);font-weight:600;line-height:1.2;margin-top:4px;text-wrap:balance}
 .result table{width:100%;border-collapse:collapse;margin-top:20px;font-size:15px}
+.result caption{text-align:left;font-weight:600;padding-bottom:8px}
 .result td{padding:10px 0;border-top:1px solid var(--line)}
-.result td:last-child{text-align:right;font-weight:600;white-space:nowrap}
+.result td:last-child{text-align:right;font-weight:600;padding-left:8px}
+@media (max-width:440px){.result{padding:16px}.seg span,.seg button{font-size:14px;padding:0 3px}.result table{font-size:14px}}
 .note{font-size:13px;color:var(--muted);margin-top:16px}
 
 /* discretion */
@@ -218,11 +225,19 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
       <div class="sec-h"><h2 id="est-h">Combien coûte ta maison au Cameroun ?</h2><p>Une première idée, avant même de parler à un chef de chantier.</p></div>
       <div class="est-box">
         <form id="est" onsubmit="return false">
-          <fieldset><legend>Surface habitable</legend><div class="seg">
-            <label><input type="radio" name="surf" value="80"><span>80 m²</span></label>
-            <label><input type="radio" name="surf" value="120" checked><span>120 m²</span></label>
-            <label><input type="radio" name="surf" value="200"><span>200 m²</span></label>
-          </div></fieldset>
+          <div class="f surface">
+            <label for="surface">Surface à construire (m²)</label>
+            <input id="surface" name="surf" type="number" inputmode="numeric" min="10" max="5000" step="1" required
+              value="120" placeholder="Ex. 89" aria-describedby="surface-format surface-hint">
+            <small id="surface-format" aria-live="polite"><span id="surface-error" hidden>Surface invalide. </span>Entre un nombre entier de 10 à 5 000, par exemple <b>89</b> pour 89 m².</small>
+            <div class="seg" role="group" aria-label="Surfaces proposées">
+              <button type="button" value="80" aria-pressed="false">80 m²</button>
+              <button type="button" value="120" aria-pressed="true">120 m²</button>
+              <button type="button" value="160" aria-pressed="false">160 m²</button>
+              <button type="button" value="200" aria-pressed="false">200 m²</button>
+            </div>
+            <small id="surface-hint">Indique la surface habitable prévue. Si tu saisis la taille du terrain, le calcul suppose une maison de même surface.</small>
+          </div>
           <fieldset><legend>Ville</legend><div class="seg">
             <label><input type="radio" name="ville" value="1.175"><span>Douala</span></label>
             <label><input type="radio" name="ville" value="1" checked><span>Yaoundé</span></label>
@@ -234,12 +249,12 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
             <label><input type="radio" name="fin" value="moy"><span>Moyen standing</span></label>
           </div></fieldset>
         </form>
-        <div class="result" aria-live="polite">
-          <span style="color:var(--muted);font-size:14px">Coût total estimé</span>
+        <div class="result" id="estimate" aria-live="polite">
+          <span style="color:var(--muted);font-size:14px">Budget estimé pour <span id="r-surface"></span> m²</span>
           <div class="big" id="r-eur">–</div>
           <div style="color:var(--muted)" id="r-fcfa">–</div>
-          <table><tbody id="r-rows"></tbody></table>
-          <p class="note">Moyennes publiées pour 2026 (fourchettes de prix au m² et écarts entre villes), pas un devis. Main-d'œuvre incluse dans chaque étape. 1&nbsp;€ = 655,957 FCFA. Prévois 15 à 20&nbsp;% de marge.</p>
+          <table><caption>Budget indicatif par étape</caption><tbody id="r-rows"></tbody></table>
+          <p class="note">Ces montants sont approximatifs et incluent la main-d’œuvre. Confirme les prix avec un devis et prévois environ 15 à 20&nbsp;% de marge. 1&nbsp;€ = 655,957 FCFA.</p>
         </div>
       </div>
     </div>
@@ -272,7 +287,11 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
     <div class="wrap">
       <div class="sec-h"><h2 id="wl-h">Rejoins la liste d'attente</h2><p>On ouvre l'accès par petits groupes. Les premiers inscrits testent gratuitement.</p></div>
       <form class="wlf" id="wl" novalidate>
-        <div class="f full"><label for="email">Ton e-mail</label><input id="email" name="email" type="email" autocomplete="email" required inputmode="email"></div>
+        <div class="f full">
+          <label for="email">Ton e-mail</label>
+          <input id="email" name="email" type="email" autocomplete="email" required inputmode="email" aria-describedby="email-hint">
+          <small id="email-hint">Par exemple <b>amina@example.com</b></small>
+        </div>
         <div class="f"><label for="res">Tu vis en</label>
           <select id="res" name="residence"><option value="">Choisir</option><option>Allemagne</option><option>France</option><option>Belgique</option><option>Suisse</option><option>Canada</option><option>Royaume-Uni</option><option>États-Unis</option><option>Autre</option></select></div>
         <div class="f"><label for="pays">Ton chantier est au</label>
@@ -308,11 +327,20 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   function eur(v) { return (Math.round(v / R / 100) * 100).toLocaleString('fr-FR').replace(/\s/g, nb) + nb + '€'; }
   function mf(v) { return (v / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 1 }); }
   var f = document.getElementById('est');
+  var surface = document.getElementById('surface');
+  var presets = f.querySelectorAll('.surface button');
   function calc() {
-    var surf = +f.surf.value, k = +f.ville.value, m = M2[f.fin.value];
+    var surf = surface.valueAsNumber, valid = surface.validity.valid;
+    presets.forEach(function (b) { b.setAttribute('aria-pressed', String(surf === +b.value)); });
+    surface.setAttribute('aria-invalid', String(!valid));
+    document.getElementById('surface-error').hidden = valid;
+    document.getElementById('estimate').hidden = !valid;
+    if (!valid) return;
+    var k = +f.elements.ville.value, m = M2[f.elements.fin.value];
     var lo = surf * m[0] * k, hi = surf * m[1] * k;
-    document.getElementById('r-eur').textContent = eur(lo) + ' à ' + eur(hi);
-    document.getElementById('r-fcfa').textContent = mf(lo) + ' à ' + mf(hi) + ' M FCFA';
+    document.getElementById('r-surface').textContent = surf;
+    document.getElementById('r-eur').textContent = 'Environ ' + eur(lo) + ' à ' + eur(hi);
+    document.getElementById('r-fcfa').textContent = 'Soit environ ' + mf(lo) + ' à ' + mf(hi) + ' M FCFA';
     var tb = document.getElementById('r-rows'); tb.textContent = '';
     PARTS.forEach(function (p) {
       var tr = document.createElement('tr');
@@ -321,7 +349,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
       tr.appendChild(a); tr.appendChild(b); tb.appendChild(tr);
     });
   }
-  f.addEventListener('change', calc); calc();
+  presets.forEach(function (b) {
+    b.addEventListener('click', function () { surface.value = b.value; calc(); });
+  });
+  f.addEventListener('input', calc); calc();
 })();
 
 // ---- Liste d'attente ----
