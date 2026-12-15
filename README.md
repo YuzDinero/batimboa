@@ -83,6 +83,8 @@ Pour tester tout le parcours, crée un compte propriétaire et un chantier, puis
 
 Ce compte existe seulement dans ta base locale. Sur une base neuve, crée-le une fois avec « Nouveau compte » et ces valeurs. Ne l'utilise jamais en production et ne réutilise pas ce mot de passe ailleurs.
 
+Sans Stripe configuré, un chantier n'a pas de formule et le propriétaire ne peut pas inviter de chef. Pour tester tout le parcours en local, ajoute `BILLING_DEV_FREE=1` dans `apps/api/.env`, puis relance l'API.
+
 ### 4. Landing page
 
 Il n'y a rien à installer : ouvre simplement `landing/index.html` dans un navigateur.
