@@ -37,6 +37,10 @@ import { Topbar } from '../ui/topbar';
       }
       <a class="btn" routerLink="/chantiers/nouveau">Créer un chantier</a>
       <a class="btn secondary" routerLink="/rejoindre">J'ai reçu un code de chef de chantier</a>
+      <a class="card promo" routerLink="/parrainage">
+        <b>Un proche construit aussi au pays ?</b>
+        <span class="muted">Parraine-le : 5 € de réduction pour toi et pour lui.</span>
+      </a>
       <a class="btn link" routerLink="/budget">Estimer un budget</a>
     </main>
   `,
@@ -45,6 +49,8 @@ import { Topbar } from '../ui/topbar';
     .row:hover { background: #fafbfc; }
     .row b { display: block; font-weight: 600; }
     .row small { font-size: 13px; }
+    .promo { display: flex; flex-direction: column; gap: 4px; color: var(--ink); text-decoration: none; font-size: 14px; }
+    .promo:hover { border-color: var(--blue); }
     .empty { display: flex; flex-direction: column; gap: 6px; }
   `,
 })

@@ -14,6 +14,8 @@ Batimboa est un service de suivi de chantier pour la diaspora africaine francoph
 - **Hors ligne** : sans réseau, la photo reste sur le téléphone et part toute seule quand la connexion revient. L'application s'installe comme une app (PWA).
 - **Retards et malfaçons** : une alerte apparaît après 10 jours sans photo. Le propriétaire signale le problème, et le chef répond par écrit. Une malfaçon ouverte bloque la validation de l'étape.
 - **Discrétion** : le chantier est privé par défaut. Les coordonnées GPS exactes ne quittent jamais le serveur. Un inconnu ne peut même pas savoir qu'un chantier existe.
+- **Abonnement** : une formule par chantier, payée par carte sur Stripe. Il y a trois formules : Essentiel (19,99 €/mois, 1 chef), Sérénité (39,99 €/mois, 3 chefs) et Présence (79,99 €/mois). Le paiement annuel offre 2 mois. Sans formule, le propriétaire ne peut pas inviter de chef.
+- **Parrainage** : chacun a un code. Quand un proche prend sa première formule, le parrain et le filleul reçoivent chacun 5 € de réduction. Il n'y a qu'un seul niveau de parrainage.
 - **Chef de chantier** : le propriétaire l'invite avec un code à usage unique (`BAT-…`), valable 7 jours. Le compte du chef est gratuit, il est inclus dans l'abonnement du propriétaire.
 
 ## Structure
@@ -93,7 +95,30 @@ Il n'y a rien à installer : ouvre simplement `landing/index.html` dans un navig
 | `PORT` | Port de l'API | `3000` |
 | `WEB_ORIGIN` | Origine autorisée de l'app web (protection CSRF) | `http://localhost:4200` |
 | `STORAGE_DIR` | Dossier où les photos sont stockées | `./storage` |
+| `APP_URL` | Adresse publique de l'app web (liens de retour Stripe, liens de parrainage) | `http://localhost:4200` |
+| `STRIPE_SECRET_KEY` | Clé secrète Stripe. Sans elle, le paiement est désactivé (bouton « bientôt disponible ») | non défini |
+| `STRIPE_WEBHOOK_SECRET` | Secret de signature du webhook Stripe | non défini |
+| `STRIPE_PORTAL_CONFIGURATION` | Réglages du portail client, créés par le script ci-dessous | non défini |
+| `STRIPE_AUTOMATIC_TAX` | `1` pour que Stripe Tax calcule la TVA (à activer d'abord dans Stripe) | non défini |
+| `BILLING_DEV_FREE` | `1` en développement uniquement : chaque chantier se comporte comme s'il avait la formule la plus haute | non défini |
 | `COOKIE_INSECURE` | Mettre `1` uniquement si l'app est servie en HTTP ailleurs que sur `localhost` | non défini |
+
+## Activer le paiement Stripe
+
+1. Crée un compte sur https://dashboard.stripe.com et reste en **mode test** pour commencer.
+2. Copie la clé secrète (`sk_test_…`) dans `STRIPE_SECRET_KEY`.
+3. Crée les formules et les prix dans Stripe (le script peut être relancé sans risque) :
+   ```bash
+   cd apps/api
+   STRIPE_SECRET_KEY=sk_test_... node scripts/stripe-setup.mjs
+   ```
+   Copie l'identifiant de portail affiché dans `STRIPE_PORTAL_CONFIGURATION`.
+4. Branche le webhook :
+   - en local, avec la Stripe CLI : `stripe listen --forward-to localhost:3000/api/billing/webhook`. Elle affiche le secret `whsec_…`, à mettre dans `STRIPE_WEBHOOK_SECRET` ;
+   - en production, crée un endpoint vers `https://ton-domaine/api/billing/webhook`, avec ces événements : `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted` et `invoice.paid`.
+5. Relance l'API. Pour tester un paiement, utilise la carte de test `4242 4242 4242 4242`.
+
+La carte bancaire ne passe jamais par les serveurs de Batimboa : le paiement se fait sur la page de Stripe. L'état de l'abonnement n'est mis à jour que par les webhooks, dont la signature est vérifiée.
 
 ## Tests
 
@@ -111,7 +136,6 @@ Pour vérifier que l'application web compile : `cd apps/web && npx ng build`.
 
 Les prochains chantiers prévus sont :
 
-- l'abonnement Stripe et le parrainage ;
 - les e-mails (vérification du compte, mot de passe oublié) ;
 - la comparaison de devis et les visites d'expert ;
 - le stockage des photos sur S3 en Europe ;

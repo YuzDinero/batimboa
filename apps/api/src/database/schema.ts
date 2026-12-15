@@ -29,13 +29,24 @@ export const users = pgTable(
     displayName: text('display_name').notNull(),
     passwordHash: text('password_hash'),
     createdAt: at('created_at').notNull().defaultNow(),
+    stripeCustomerId: text('stripe_customer_id'),
+    /** The code this user shares, e.g. "PAUL-7K2Q". Created on first use. */
+    referralCode: text('referral_code'),
+    /** Who referred this user. One level only: nobody earns on a referral's referrals. */
+    referredBy: text('referred_by'),
   },
-  (t) => [uniqueIndex('users_email_idx').on(t.email)],
+  (t) => [
+    uniqueIndex('users_email_idx').on(t.email),
+    uniqueIndex('users_stripe_customer_idx').on(t.stripeCustomerId),
+    uniqueIndex('users_referral_code_idx').on(t.referralCode),
+  ],
 );
 
 export const CITIES = ['douala', 'yaounde', 'bafoussam', 'autre'] as const;
 export const FINISHES = ['eco', 'std', 'moy'] as const;
 export const ROLES = ['owner', 'chef'] as const;
+export const PLAN_IDS = ['ess', 'ser', 'pre'] as const;
+export type PlanId = (typeof PLAN_IDS)[number];
 export const STEP_STATUSES = ['todo', 'submitted', 'validated'] as const;
 
 export type City = (typeof CITIES)[number];
@@ -57,8 +68,19 @@ export const projects = pgTable(
     siteLat: doublePrecision('site_lat'),
     siteLng: doublePrecision('site_lng'),
     createdAt: at('created_at').notNull().defaultNow(),
+    /** Subscription of this project, mirrored from Stripe webhooks. */
+    plan: text('plan', { enum: PLAN_IDS }),
+    billingInterval: text('billing_interval', { enum: ['month', 'year'] }),
+    subscriptionStatus: text('subscription_status'),
+    stripeSubscriptionId: text('stripe_subscription_id'),
+    currentPeriodEnd: at('current_period_end'),
+    cancelAtPeriodEnd: boolean('cancel_at_period_end').notNull().default(false),
   },
-  (t) => [uniqueIndex('projects_code_idx').on(t.code), check('surface_positive', sql`${t.surfaceM2} > 0`)],
+  (t) => [
+    uniqueIndex('projects_code_idx').on(t.code),
+    uniqueIndex('projects_subscription_idx').on(t.stripeSubscriptionId),
+    check('surface_positive', sql`${t.surfaceM2} > 0`),
+  ],
 );
 
 export const projectMembers = pgTable(
@@ -236,6 +258,26 @@ export const issues = pgTable(
   },
   (t) => [index('issues_project_idx').on(t.projectId, t.status)],
 );
+
+/** One reward per referred user, paid on their first paid invoice. The unique key makes it once only. */
+export const referralRewards = pgTable(
+  'referral_rewards',
+  {
+    refereeId: text('referee_id').primaryKey(),
+    referrerId: text('referrer_id').notNull(),
+    invoiceId: text('invoice_id').notNull(),
+    referrerCredited: boolean('referrer_credited').notNull(),
+    createdAt: at('created_at').notNull().defaultNow(),
+  },
+  (t) => [index('referral_rewards_referrer_idx').on(t.referrerId)],
+);
+
+/** Stripe events already handled, so a redelivered webhook does nothing twice. */
+export const stripeEvents = pgTable('stripe_events', {
+  id: text('id').primaryKey(),
+  type: text('type').notNull(),
+  processedAt: at('processed_at').notNull().defaultNow(),
+});
 
 // ---------------------------------------------------------------------------
 // Authentication state (@nestjs/authentication). Sessions are stored by the

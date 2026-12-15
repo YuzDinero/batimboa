@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, HttpException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
+import { effectivePlan } from '../billing/plans.js';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, asc, eq, gt, inArray, isNull, max, ne, sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
@@ -154,8 +155,32 @@ export class ProjectsService {
   // --- Invitations -------------------------------------------------------
 
   /** Creates a new single-use code and revokes the previous unused ones. The code is shown once. */
+  /** Chefs are included in the owner's plan: no plan, no chef; each plan has a number of chefs. */
+  private async checkChefSlot(db: Pick<NodePgDatabase, 'select'>, projectId: string, forChef: boolean, extra: number) {
+    const [p] = await db.select({ plan: projects.plan, subscriptionStatus: projects.subscriptionStatus }).from(projects).where(eq(projects.id, projectId));
+    const plan = effectivePlan(p);
+    if (!plan) {
+      throw new HttpException(
+        forChef ? 'Le propriétaire doit d’abord activer son abonnement. Préviens-le, puis réessaie avec le même code.' : 'Choisis une formule pour inviter ton chef de chantier.',
+        HttpStatus.PAYMENT_REQUIRED,
+      );
+    }
+    const [{ n }] = await db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(projectMembers)
+      .where(and(eq(projectMembers.projectId, projectId), eq(projectMembers.role, 'chef')));
+    if (n + extra > plan.chefLimit) {
+      throw new ConflictException(
+        forChef
+          ? 'Ce chantier a déjà tous les chefs prévus par la formule du propriétaire.'
+          : `Ta formule ${plan.name} inclut ${plan.chefLimit === 1 ? '1 chef' : plan.chefLimit + ' chefs'}. Passe à une formule supérieure pour en ajouter.`,
+      );
+    }
+  }
+
   async createInvite(userId: string, projectId: string) {
     await this.access.require(userId, projectId, ['owner']);
+    await this.checkChefSlot(this.db, projectId, false, 1);
     const [project] = await this.db.select({ code: projects.code }).from(projects).where(eq(projects.id, projectId));
     const code = newInviteCode(project.code);
     const expiresAt = new Date(Date.now() + INVITE_TTL_MS);
@@ -204,6 +229,9 @@ export class ProjectsService {
       if (!inserted.length) {
         throw new ConflictException('Tu fais déjà partie de ce chantier.');
       }
+      // Counted after the insert, inside the transaction: the plan's limit holds even for two codes redeemed at once.
+      await tx.select({ id: projects.id }).from(projects).where(eq(projects.id, invite.projectId)).for('update');
+      await this.checkChefSlot(tx, invite.projectId, true, 0);
       return { projectId: invite.projectId };
     });
   }

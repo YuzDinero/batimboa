@@ -5,7 +5,7 @@ import { MonthField } from '../ui/month-field';
 import { Outbox } from '../core/outbox';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Api, type Issue, type Project, type Proof, type Step } from '../core/api';
+import { Api, type Billing, type Issue, type Project, type Proof, type Step } from '../core/api';
 import { ProofsPanel } from '../ui/proofs-panel';
 import { CITY_LABEL, eur, monthLabel, thisMonth } from '../core/money';
 import { Topbar } from '../ui/topbar';
@@ -128,13 +128,24 @@ const SILENT_ALERT_DAYS = 10;
               </div>
             }
           </div>
-        } @else if (p.role === 'owner') {
+        } @else if (p.role === 'owner' && billing()?.plan) {
           <div class="card">
             <p class="muted">Aucun chef rattaché. Envoie-lui un code : c'est gratuit pour lui, c'est inclus dans ton abonnement.</p>
           </div>
         }
-        @if (p.role === 'owner') {
-          <a class="btn secondary" [routerLink]="['/chantiers', p.id, 'inviter']">{{ chefs().length ? 'Inviter un autre chef' : 'Inviter mon chef de chantier' }}</a>
+        @if (p.role === 'owner' && billing(); as b) {
+          @if (!b.plan) {
+            <div class="card plan">
+              <b>Choisis une formule pour inviter ton chef</b>
+              <span class="muted">Le chef rejoint gratuitement : c'est inclus dans ta formule. À partir de 19,99 € par mois.</span>
+              <a class="btn" [routerLink]="['/chantiers', p.id, 'abonnement']">Voir les formules</a>
+            </div>
+          } @else {
+            @if (chefs().length < b.chefLimit) {
+              <a class="btn secondary" [routerLink]="['/chantiers', p.id, 'inviter']">{{ chefs().length ? 'Inviter un autre chef' : 'Inviter mon chef de chantier' }}</a>
+            }
+            <a class="btn link" [routerLink]="['/chantiers', p.id, 'abonnement']">Mon abonnement</a>
+          }
         }
       } @else if (!error()) {
         <p class="muted" role="status">Chargement…</p>
@@ -169,6 +180,7 @@ const SILENT_ALERT_DAYS = 10;
     .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .stats .card { display: flex; flex-direction: column; font-size: 14px; }
     .stats strong { font-size: 20px; line-height: 28px; }
+    .plan { display: flex; flex-direction: column; gap: 8px; }
     .alert { display: flex; flex-direction: column; gap: 10px; }
     .undo { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
     .timeline { list-style: none; margin: 0; padding: 0; }
@@ -211,6 +223,7 @@ export class ChantierPage {
   readonly editing = signal<string | null>(null);
   readonly proofs = signal<Proof[]>([]);
   readonly issues = signal<Issue[]>([]);
+  readonly billing = signal<Billing | null>(null);
   readonly issuesPanel = viewChild(IssuesPanel);
   readonly alertDays = SILENT_ALERT_DAYS;
   /** Days since the last photo (or since the project started), while a step is still open. */
@@ -258,6 +271,7 @@ export class ChantierPage {
       this.project.set(p);
       this.error.set('');
       // The chef's phone keeps the step list so the camera works on site without network.
+      if (p.role === 'owner') this.api.billing(p.id).then((b) => this.billing.set(b), () => undefined);
       if (p.role === 'chef') localStorage.setItem(`bt:project:${p.id}`, JSON.stringify({ ...p, members: [] }));
     } catch (e) {
       const cached = (e as { status?: number }).status === 0 ? localStorage.getItem(`bt:project:${this.id()}`) : null;

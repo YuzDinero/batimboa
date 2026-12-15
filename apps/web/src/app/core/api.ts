@@ -33,6 +33,14 @@ export interface Issue {
   id: string; stepId: string; kind: IssueKind; description: string; status: 'open' | 'answered' | 'resolved';
   createdAt: string; answer: string | null; newDate: string | null; answeredAt: string | null; resolvedAt: string | null;
 }
+export type PlanId = 'ess' | 'ser' | 'pre';
+export type Interval = 'month' | 'year';
+export interface Plan { id: PlanId; name: string; tagline: string; monthCents: number; yearCents: number; chefLimit: number; features: string[]; }
+export interface Billing {
+  plan: PlanId | null; interval: Interval | null; status: string | null; currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean; chefLimit: number; paymentsEnabled: boolean;
+}
+export interface Referral { code: string; link: string; rewards: number; earnedCents: number; hasReferrer: boolean; canApply: boolean; }
 export interface Estimate {
   lowFcfa: number; highFcfa: number; lowEurCents: number; highEurCents: number;
   steps: Array<{ name: string; share: number; lowEurCents: number; highEurCents: number }>;
@@ -111,6 +119,15 @@ export class Api {
   }
   resolveIssue(pid: string, iid: string) { return this.call<void>(this.http.post<void>(`/api/projects/${pid}/issues/${iid}/resolve`, {})); }
 
+  plans() { return this.call<Plan[]>(this.http.get<Plan[]>('/api/plans')); }
+  billing(pid: string) { return this.call<Billing>(this.http.get<Billing>(`/api/projects/${pid}/billing`)); }
+  checkout(pid: string, plan: PlanId, interval: Interval) {
+    return this.call<{ url: string }>(this.http.post<{ url: string }>(`/api/projects/${pid}/billing/checkout`, { plan, interval }));
+  }
+  portal(pid: string) { return this.call<{ url: string }>(this.http.post<{ url: string }>(`/api/projects/${pid}/billing/portal`, {})); }
+  referral() { return this.call<Referral>(this.http.get<Referral>('/api/referral')); }
+  applyReferral(code: string) { return this.call<void>(this.http.post<void>('/api/referral', { code })); }
+
   private async call<T>(obs: import('rxjs').Observable<T>): Promise<T> {
     try {
       return await firstValueFrom(obs);
@@ -129,6 +146,7 @@ export class ApiError extends Error {
       res.status === 0 ? 'Pas de connexion. Réessaie quand le réseau revient.'
       : res.status === 400 && !msg?.match(/[éèàç]/) ? 'Vérifie les informations saisies.'
       : res.status === 429 ? 'Trop de tentatives. Patiente quelques minutes.'
+      : res.status === 503 && !msg?.match(/[éèàç’]/) ? 'Service momentanément indisponible. Réessaie plus tard.'
       : msg || 'Une erreur est survenue. Réessaie.',
     );
     this.status = res.status;

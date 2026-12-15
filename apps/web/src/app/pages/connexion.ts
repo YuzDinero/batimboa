@@ -60,6 +60,16 @@ export class Connexion {
   private session = inject(Session);
   private router = inject(Router);
   readonly suite = input<string>();
+  /** Referral code from a shared link: /connexion?parrain=AWA-7K2Q. */
+  readonly parrain = input<string>();
+
+  ngOnInit() {
+    const code = this.parrain();
+    if (code) {
+      sessionStorage.setItem('bt:parrain', code);
+      this.mode.set('up');
+    }
+  }
   readonly mode = signal<'in' | 'up'>('in');
   readonly busy = signal(false);
   readonly error = signal('');
@@ -80,6 +90,12 @@ export class Connexion {
         ? await this.api.signIn(this.email.trim(), this.password)
         : await this.api.signUp(this.email.trim(), this.password, this.name.trim());
       this.session.set(user);
+      const ref = sessionStorage.getItem('bt:parrain');
+      if (ref && this.mode() === 'up') {
+        // Best effort: a wrong code must not block the new account. It can be entered later on the referral page.
+        await this.api.applyReferral(ref).catch(() => undefined);
+        sessionStorage.removeItem('bt:parrain');
+      }
       const next = this.suite();
       await this.router.navigateByUrl(next?.startsWith('/') && !next.startsWith('//') ? next : '/chantiers');
     } catch (e) {

@@ -8,6 +8,7 @@ import { fakeJpeg, jwk, metaFor } from './proof-helper.js';
 const DB = process.env.TEST_DATABASE_URL ?? 'postgres://postgres@127.0.0.1:5432/batimboa_test';
 process.env.DATABASE_URL = DB;
 process.env.COOKIE_INSECURE = '1';
+process.env.BILLING_DEV_FREE = '1';
 process.env.STORAGE_DIR = './storage-test-projects';
 
 let app: INestApplication;
