@@ -4,11 +4,10 @@ import { SkipThrottle, Throttle, hours } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { z } from 'zod';
 import { PLAN_IDS } from '../database/schema.js';
-import { INTERVALS } from './plans.js';
 import { BillingService } from './billing.service.js';
 
 const id = z.uuid();
-const checkoutSchema = z.object({ plan: z.enum(PLAN_IDS), interval: z.enum(INTERVALS) });
+const checkoutSchema = z.object({ plan: z.enum(PLAN_IDS), interval: z.enum(['month', 'year']) });
 const referralSchema = z.object({ code: z.string().trim().min(4).max(20) });
 
 @Controller()
@@ -30,12 +29,6 @@ export class BillingController {
   @Throttle({ default: { limit: 20, ttl: hours(1) } })
   checkout(@CurrentUser('id') userId: string, @Param('id', { schema: id }) pid: string, @Body({ schema: checkoutSchema }) b: z.infer<typeof checkoutSchema>) {
     return this.billing.checkout(userId, pid, b.plan, b.interval);
-  }
-
-  @Post('projects/:id/billing/simulation/stop')
-  @HttpCode(204)
-  stopSimulation(@CurrentUser('id') userId: string, @Param('id', { schema: id }) pid: string) {
-    return this.billing.stopSimulation(userId, pid);
   }
 
   @Post('projects/:id/billing/portal')

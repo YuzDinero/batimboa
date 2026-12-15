@@ -34,13 +34,11 @@ export interface Issue {
   createdAt: string; answer: string | null; newDate: string | null; answeredAt: string | null; resolvedAt: string | null;
 }
 export type PlanId = 'ess' | 'ser' | 'pre';
-export type Interval = 'month' | 'half' | 'year';
-export interface Plan {
-  id: PlanId; name: string; tagline: string; listMonthCents: number; prices: Record<Interval, number>; chefLimit: number; features: string[];
-}
+export type Interval = 'month' | 'year';
+export interface Plan { id: PlanId; name: string; tagline: string; monthCents: number; yearCents: number; chefLimit: number; features: string[]; }
 export interface Billing {
   plan: PlanId | null; interval: Interval | null; status: string | null; currentPeriodEnd: string | null;
-  cancelAtPeriodEnd: boolean; chefLimit: number; paymentsEnabled: boolean; simulation: boolean; simulated: boolean;
+  cancelAtPeriodEnd: boolean; chefLimit: number; paymentsEnabled: boolean;
 }
 export interface Referral { code: string; link: string; rewards: number; earnedCents: number; hasReferrer: boolean; canApply: boolean; }
 export interface Estimate {
@@ -126,7 +124,6 @@ export class Api {
   checkout(pid: string, plan: PlanId, interval: Interval) {
     return this.call<{ url: string }>(this.http.post<{ url: string }>(`/api/projects/${pid}/billing/checkout`, { plan, interval }));
   }
-  stopSimulation(pid: string) { return this.call<void>(this.http.post<void>(`/api/projects/${pid}/billing/simulation/stop`, {})); }
   portal(pid: string) { return this.call<{ url: string }>(this.http.post<{ url: string }>(`/api/projects/${pid}/billing/portal`, {})); }
   referral() { return this.call<Referral>(this.http.get<Referral>('/api/referral')); }
   applyReferral(code: string) { return this.call<void>(this.http.post<void>('/api/referral', { code })); }
