@@ -71,6 +71,16 @@ Ouvre ensuite http://localhost:4200. Les appels à `/api` sont relayés vers l'A
 
 Pour tester tout le parcours, crée un compte propriétaire et un chantier, puis génère un code d'invitation. Ouvre ensuite une fenêtre de navigation privée, crée un compte chef et rejoins le chantier avec ce code. La caméra et le GPS ne fonctionnent que sur `localhost` ou en HTTPS.
 
+#### Compte de test
+
+| Champ | Valeur |
+| --- | --- |
+| Prénom | Alex |
+| E-mail | `alex@example.test` |
+| Mot de passe | `Mboa-Test-4827!` |
+
+Ce compte existe seulement dans ta base locale. Sur une base neuve, crée-le une fois avec « Nouveau compte » et ces valeurs. Ne l'utilise jamais en production et ne réutilise pas ce mot de passe ailleurs.
+
 ### 4. Landing page
 
 Il n'y a rien à installer : ouvre simplement `landing/index.html` dans un navigateur.
