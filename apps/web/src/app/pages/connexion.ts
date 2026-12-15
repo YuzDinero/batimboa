@@ -10,7 +10,7 @@ import { Session } from '../core/session';
   template: `
     <main class="page">
       <div class="brand">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2346D1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10l8-6 8 6v10"/><circle cx="12" cy="14" r="2.5"/></svg>
+        <svg width="21" height="32" viewBox="24 4 72 112" aria-hidden="true"><rect x="51" y="8" width="18" height="34" rx="9" fill="#14213D"/><rect x="57" y="40" width="6" height="14" fill="#14213D"/><path fill="#2346D1" fill-rule="evenodd" d="M60 114 L30 70 Q60 44 90 70 Z M67 74 A7 7 0 1 0 53 74 A7 7 0 1 0 67 74 Z"/></svg>
         <span>batimboa</span>
       </div>
       <h1>{{ mode() === 'in' ? 'Content de te revoir' : 'Crée ton compte' }}</h1>
