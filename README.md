@@ -14,7 +14,7 @@ Batimboa est un service de suivi de chantier pour la diaspora africaine francoph
 - **Hors ligne** : sans réseau, la photo reste sur le téléphone et part toute seule quand la connexion revient. L'application s'installe comme une app (PWA).
 - **Retards et malfaçons** : une alerte apparaît après 10 jours sans photo. Le propriétaire signale le problème, et le chef répond par écrit. Une malfaçon ouverte bloque la validation de l'étape.
 - **Discrétion** : le chantier est privé par défaut. Les coordonnées GPS exactes ne quittent jamais le serveur. Un inconnu ne peut même pas savoir qu'un chantier existe.
-- **Abonnement** : une formule par chantier, payée par carte sur Stripe. Il y a trois formules : Essentiel (19,99 €/mois, 1 chef), Sérénité (39,99 €/mois, 3 chefs) et Présence (79,99 €/mois). Le paiement annuel offre 2 mois. Sans formule, le propriétaire ne peut pas inviter de chef.
+- **Abonnement** : une formule par chantier, payée par carte sur Stripe. Il y a trois formules : Essentiel (1 chef), Sérénité (3 chefs) et Présence (3 chefs). Les prix de lancement sont de 14,99, 31,99 et 63,99 € par mois, au lieu de 19,99, 39,99 et 79,99 €. On peut payer pour 1 mois, 6 mois (environ −30 %) ou 1 an (environ −40 %). Sans formule, le propriétaire ne peut pas inviter de chef.
 - **Parrainage** : chacun a un code. Quand un proche prend sa première formule, le parrain et le filleul reçoivent chacun 5 € de réduction. Il n'y a qu'un seul niveau de parrainage.
 - **Chef de chantier** : le propriétaire l'invite avec un code à usage unique (`BAT-…`), valable 7 jours. Le compte du chef est gratuit, il est inclus dans l'abonnement du propriétaire.
 
